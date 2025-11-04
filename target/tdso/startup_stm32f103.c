@@ -2,7 +2,7 @@
 #include "stm32f103xb.h"
 #include "core_cm3.h"
 
-/* RCC_CR Bit Banding definitions 
+/* RCC_CR Bit Banding definitions
     address = bit_banding_peripheral_base + (offset * 32) + (bit * 4)
 */
 #define RCC_CR_HSEON_bb     (*(uint8_t *)0x42420040UL)
@@ -24,8 +24,8 @@ extern uint32_t _sidata, _sdata, _edata, _sbss, _ebss, _stack, _estack;
 WEAK int main(void){}
 
 /**
- * @brief 
- * 
+ * @brief
+ *
  *
  */
 void Reset_Handler(void){
@@ -40,7 +40,7 @@ void Reset_Handler(void){
     for (src = &_siram_code, dest = &_sram_code; dest < &_eram_code; src++, dest++)
     {
        *dest = *src;
-    }    
+    }
 #endif
     /* Clear .bss */
     dest = &_sbss;
@@ -79,8 +79,8 @@ void Reset_Handler(void){
     }
 
     /* Configure and enable PLL oscillator (sysclk = 72Mhz) */
-    
-    RCC->CFGR = 
+
+    RCC->CFGR =
                 #if ENABLE_MCO
                 (4 << 24) |                 // MCO = sysclk
                 #endif
@@ -121,7 +121,7 @@ void Reset_Handler(void){
     RCC->CR &= ~RCC_CR_HSION;
 
     SystemCoreClock = 72000000UL;
-    
+
     main();
 
     /* case returns... */
@@ -133,6 +133,7 @@ typedef struct {
 }stackframe_t;
 
 void Stack_Dump(stackframe_t *stack){
+    (void)stack;
     //GPIOJ->MODER = (1 << 26);
     //HAL_GPIO_WritePin(GPIOJ, GPIO_PIN_13, GPIO_PIN_SET);
 

@@ -1,7 +1,7 @@
 /**
 * @file		button.h
 * @brief	Contains API header for reading buttons.
-*     		
+*
 * @version	1.0
 * @date		3 Nov. 2016
 * @author	Hugo Reis
@@ -21,7 +21,7 @@ typedef struct{
 	uint32_t cur;
 	uint32_t last;
 	uint32_t counter;
-	uint32_t events;
+	int events;
     uint32_t htime;
 }BUTTON_Controller;
 
@@ -32,7 +32,7 @@ enum Benvent{
     BUTTON_PRESSED,
     BUTTON_TIMING,
     BUTTON_HOLD,
-    BUTTON_RELEASED	
+    BUTTON_RELEASED
 };
 
 
@@ -44,7 +44,7 @@ enum Benvent{
 #define BUTTON_CENTER	(1<<2)
 #define BUTTON_UP    	(1<<3)
 #define BUTTON_DOWN  	(1<<4)
-#define BUTTON_A        (1<<5)		  
+#define BUTTON_A        (1<<5)
 #define LOOP BUTTON_GetEvents() != 256 //SDL_QUIT
 #else
 #define LOOP 1
@@ -58,7 +58,7 @@ enum Benvent{
 void BUTTON_Init(int ht);
 
 /**
-* @brief Devolve o estado dos botões, pressionado, largado, mantido ou em contagem. 
+* @brief Devolve o estado dos botões, pressionado, largado, mantido ou em contagem.
 * Não é bloqueante.
 **/
 int BUTTON_Read(void);
@@ -70,7 +70,7 @@ int BUTTON_Read(void);
 int BUTTON_Get(void);
 
 /**
-* @brief Devolve o ultimo evento registado: 
+* @brief Devolve o ultimo evento registado:
 * 		 pressionado (transição),
 *        libertado (transição),
 *        repetição (mantido pressionado)
@@ -81,22 +81,22 @@ int BUTTON_GetEvents(void);
  * @brief Devolve o codigo (bitmap) da tecla corrente
  *        BUTTON_EMPTY se nenhuma tecla pressionada
  **/
-int BUTTON_GetValue(void); 
+int BUTTON_GetValue(void);
 
 /**
-* @brief Efectua uma espera pelo evento dado no parametro*        
+* @brief Efectua uma espera pelo evento dado no parametro*
 **/
 void BUTTON_WaitEvent(int event);
 
 /**
-* @brief configura o tempo minimo para que uma tecla 
-*        seja considerada como mantida pressionada 
+* @brief configura o tempo minimo para que uma tecla
+*        seja considerada como mantida pressionada
 **/
 void BUTTON_SetHoldTime(int t);
 
 /**
 * @brief verifica se o botao passado no parametro foi premido
-*        
+*
 **/
 char BUTTON_Pressed(int button);
 

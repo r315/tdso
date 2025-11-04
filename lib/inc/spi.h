@@ -1,7 +1,7 @@
 /**
 * @file		spi.h
 * @brief	Contains the spi API header.
-*     		
+*
 * @version	1.0
 * @date		5 Nov. 2016
 * @author	Hugo Reis
@@ -19,13 +19,13 @@ extern "C" {
 
 /*
 SPI modes                                 0    1    2    3
-               _   _   _   _ 
-CPOL = 0    __| |_| |_| |_| |__           X    X         
+               _   _   _   _
+CPOL = 0    __| |_| |_| |_| |__           X    X
             __   _   _   _   __
 CPOL = 1      |_| |_| |_| |_|                       X    X
-          __ ___ ___ ___ ___ ___ ___   
-CPHA = 0  __X___X___X___X___X___X___      X         X     
-          ____ ___ ___ ___ ___ ___ ___ 
+          __ ___ ___ ___ ___ ___ ___
+CPHA = 0  __X___X___X___X___X___X___      X         X
+          ____ ___ ___ ___ ___ ___ ___
 CPHA = 1  ____X___X___X___X___X___X___         X         X
 
 */
@@ -55,7 +55,7 @@ typedef struct spibus{
     dmatype_t dma;     		// DMA channel/controller
     uint8_t  bus;   		// bus number 0,1...
     uint32_t freq;  		// Clock frequency in khz
-    uint8_t  flags;   		// 7:6 Mode, 5:0 flags
+    volatile uint8_t  flags;   		// 7:6 Mode, 5:0 flags
     uint32_t trf_counter;	// Transfer counter, used when data so be transferred is greater than 65535
     void (*eot_cb)(void);   // User end of transfer call back
 }spibus_t;

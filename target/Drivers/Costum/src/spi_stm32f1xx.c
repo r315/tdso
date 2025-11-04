@@ -22,9 +22,9 @@ static spibus_t *spi_eot[2];
 void SPI_DMA_IRQHandler(spibus_t *spidev){
     SPI_TypeDef *spi = (SPI_TypeDef*)spidev->ctrl;
     DMA_Channel_TypeDef *dma = (DMA_Channel_TypeDef*)spidev->dma.stream;
-    
+
     dma->CCR &= ~(DMA_CCR_EN);
-        
+
     if(spidev->trf_counter > 0x10000UL){
         spidev->trf_counter -= 0x10000UL;
         dma->CNDTR = (spidev->trf_counter > 0x10000UL) ? 0xFFFFUL : spidev->trf_counter;
@@ -37,7 +37,7 @@ void SPI_DMA_IRQHandler(spibus_t *spidev){
                 spidev->trf_counter = spi->DR;
             }
         }
-        /* Restore 8bit Spi */        
+        /* Restore 8bit Spi */
         spi->CR1 &= ~(SPI_CR1_SPE | SPI_CR1_DFF);
 	    spi->CR1 |= SPI_CR1_SPE;
         spi->CR2 &= ~(SPI_CR2_TXDMAEN);
@@ -55,9 +55,9 @@ void SPI_DMA_IRQHandler(spibus_t *spidev){
 /**
  * @brief Configures baud rate by dividing Fpckl
  * by 2, 4, 8, 16, 32, 64, 128 or 256.
- * 
- * spi peripheral must be enabled afterwards 
- * 
+ *
+ * spi peripheral must be enabled afterwards
+ *
  * */
 static void SPI_SetFreq(SPI_TypeDef *spi, uint32_t freq){
 
@@ -72,7 +72,7 @@ static void SPI_SetFreq(SPI_TypeDef *spi, uint32_t freq){
         div = 2;
     }
 
-    while((2 << --br) > div); 
+    while((2UL << --br) > div);
 
     spi->CR1 &= ~(SPI_CR1_SPE | SPI_CR1_BR_DIV256);
     spi->CR1 |= (br << SPI_CR1_BR_Pos);
@@ -109,19 +109,19 @@ void SPI_Init(spibus_t *spidev){
 
         default : return;
     }
-    
+
     __HAL_RCC_DMA1_CLK_ENABLE();
 
     spi->CR1 = SPI_CR1_MSTR;
-    
+
     SPI_SetFreq(spi, spidev->freq);
 
     if((spidev->flags & SPI_HW_CS) != 0){
         spi->CR2 |=  SPI_CR2_SSOE;
-    }            
+    }
 
     spi->CR1 |= SPI_CR1_SPE;
-    
+
     spidev->trf_counter = 0;
 
     spidev->dma.dst = (void*)&spi->DR;
@@ -156,13 +156,13 @@ uint16_t SPI_Xchg(spibus_t *spidev, uint16_t data){
 
 /**
  * @brief Write data to SPI, blocking
- * 
+ *
  * \param src   : Pointer to source data
  * \param count : total number of bytes to transfer
  * */
 void SPI_Transfer(spibus_t *spidev, uint8_t *src, uint32_t count){
     SPI_TypeDef *spi = (SPI_TypeDef*)spidev->ctrl;
-    
+
     while(count--){
         *((__IO uint8_t *)&spi->DR) = *src++;
         while((spi->SR & SPI_SR_TXE) == 0);
@@ -172,7 +172,7 @@ void SPI_Transfer(spibus_t *spidev, uint8_t *src, uint32_t count){
 
 /**
  * @brief Write data to SPI using DMA controller
- * 
+ *
  * \param data  : Pointer to data
  * \param count : total number of transfers
  * */
@@ -199,16 +199,16 @@ void SPI_TransferDMA(spibus_t *spidev, uint16_t *src, uint32_t count){
 
     dma->CMAR = (uint32_t)src;
     dma->CNDTR = (spidev->trf_counter > 0x10000) ? 0xFFFF : spidev->trf_counter;
-    
+
     SPIDEV_SET_FLAG(spidev, SPI_BUSY);
-    
+
     dma->CCR |= DMA_CCR_EN;
 }
 
 /**
  * @brief Wait for end of DMA transfer
  * */
-void SPI_WaitEOT(spibus_t *spidev){    
+void SPI_WaitEOT(spibus_t *spidev){
     #if 0
     SPI_TypeDef *spi = (SPI_TypeDef*)spidev->ctrl;
     while(spi->SR & SPI_SR_BSY){

@@ -30,12 +30,20 @@ CPPSRCS =\
 
 include $(TARGET_PATH)/sources.mk
 
-GCSYMBOLS +=BOARD_TDSO $(DEVICE) USE_HAL_DRIVER __weak='__attribute__((weak))' __packet='__attribute__((__packed__))'
+GCSYMBOLS = \
+BOARD_TDSO \
+$(DEVICE) \
+USE_HAL_DRIVER \
+__weak='__attribute__((weak))' \
+__packet='__attribute__((__packed__))'
+
+OPT =-O2 -g -Wall -Wextra -fmessage-length=30
 
 #LIBS =-lgcc #-lc -lnosys
-SPECS =--specs=nosys.specs #--specs=nano.specs
-GCFLAGS =-mcpu=cortex-m3 -mthumb -mfloat-abi=soft -O0 -g3 -Wall -fmessage-length=0 -ffunction-sections
-LDFLAGS =-mcpu=cortex-m3 -mthumb -mfloat-abi=soft -Wl,--gc-sections $(SPECS)
+#SPECS +=--specs=nosys.specs
+SPECS +=--specs=nano.specs
+GCFLAGS =-mcpu=cortex-m3 -mthumb -mfloat-abi=soft $(OPT) -fdata-sections -ffunction-sections -fno-builtin -std=gnu11
+LDFLAGS =-mcpu=cortex-m3 -mthumb -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,-gc-sections,-cref $(SPECS)
 #########################################################
 # TOOLCHAIN
 #########################################################
@@ -83,30 +91,30 @@ size: $(EXEC).elf
 
 aslist: $(EXEC).elf
 	$(VERBOSE)$(OBJDUMP) -D $< > $(TARGET).lst
-	
+
 dis: $(EXEC).elf
 	$(VERBOSE)$(OBJDUMP) -S $< > $(TARGET).lst
 
 clean:
 	$(VERBOSE)$(REMOVE) $(BUILD_DIR)
-	
+
 $(BUILD_DIR):
-	$(VERBOSE)mkdir -p $@	
-	
+	$(VERBOSE)mkdir -p $@
+
 rebuild: clean all
 
 debug:	$(EXEC).elf
 	$(VERBOSE)$(DBG) $<
-	
+
 doc:
 	doxygen difs.txt
 
-$(EXEC).jlink: $(EXEC).elf
+$(EXEC).jlink: $(EXEC).bin
 	@echo "Creating Jlink configuration file"
 	@echo "loadbin $< 0x0000000" > $@
 	@echo "r" >> $@
 	@echo "q" >> $@
-	
+
 flash: $(EXEC).jlink #tdso.bin #$(TARGET).bin
 	"$(JLINK)" -device $(DEVICE) -if SWD -speed auto -CommanderScript $<
 
@@ -128,7 +136,7 @@ $(BUILD_DIR)/%.o : %.c $(BUILD_DIR)
 $(BUILD_DIR)/%.o : %.cpp $(BUILD_DIR)
 	@echo "[CC]  $<"
 	$(VERBOSE)$(GPP) $(GCFLAGS) $(addprefix -I, $(INCSPATH)) $(addprefix -D, $(GCSYMBOLS))  -c $< -o $@
-	
+
 $(BUILD_DIR)/%.o : %.s
 	@echo "[AS]  $<"
 	$(VERBOSE)$(AS) $(ASFLAGS) $< -o $@

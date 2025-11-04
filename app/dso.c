@@ -115,6 +115,7 @@ uint8_t dx;
  * @brief grid stuff
  **/
 void DSO_DrawHpos(uint8_t hp){
+    (void)hp;
     LCD_Line(DSO_HPOS_ORIGIN_X-1-(DSO_HPOS_W/2), DSO_HPOS_ORIGIN_Y + (DSO_HPOS_H/2), DSO_HPOS_ORIGIN_X + (DSO_HPOS_W/2), DSO_HPOS_ORIGIN_Y + (DSO_HPOS_H/2), DSO_HPOS_COLOR);
     LCD_Line(DSO_HPOS_ORIGIN_X-1-(DSO_HPOS_W/2), DSO_HPOS_ORIGIN_Y-1, DSO_HPOS_ORIGIN_X-1-(DSO_HPOS_W/2) , DSO_HPOS_ORIGIN_Y-1 + DSO_HPOS_H, DSO_HPOS_COLOR);
     LCD_Line(DSO_HPOS_ORIGIN_X+1+(DSO_HPOS_W/2), DSO_HPOS_ORIGIN_Y-1, DSO_HPOS_ORIGIN_X+1+ (DSO_HPOS_W/2) , DSO_HPOS_ORIGIN_Y - 1 + DSO_HPOS_H, DSO_HPOS_COLOR);
@@ -135,23 +136,23 @@ void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
         y2 = y1;
         y1 = dy;
     }
-    
+
     dy = y2 - y1;
-    
+
     dy = (dy > DSO_GRID_H) ? DSO_GRID_H : dy;
-    
+
     y1 = (y1 < -(DSO_GRID_H/2)) ? -(DSO_GRID_H/2) : y1;    // clip to window
     y2 = (y2 >  (DSO_GRID_H/2)) ? (DSO_GRID_H/2) : y2;
     sy = y1;
-        
+
     if( ((x % (DSO_GRID_W / DSO_GRID_H_DIVISIONS)) == 0) ||
-            x == ((DSO_GRID_W /2) - 1) || x == ((DSO_GRID_W /2) + 1)){  
+            x == ((DSO_GRID_W /2) - 1) || x == ((DSO_GRID_W /2) + 1)){
         //vertical grid rule
         while(y1 <= y2 ){
-            if(((y1 % DSO_GRID_DOT_SPACE) == 0) || 
-                ( ((y1 == -1) || (y1 == 1)) && (x != ((DSO_GRID_W/2) -1)) && (x != ((DSO_GRID_W/2)) +1) )){				
+            if(((y1 % DSO_GRID_DOT_SPACE) == 0) ||
+                ( ((y1 == -1) || (y1 == 1)) && (x != ((DSO_GRID_W/2) -1)) && (x != ((DSO_GRID_W/2)) +1) )){
 				*pvslice = DSO_GRID_COLOR;
-            }else{							
+            }else{
                 *pvslice = LCD_BLACK;
             }
             y1++;
@@ -161,9 +162,9 @@ void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
         //horizontal grid rule
         while(y1 <= y2 ){
             if(((y1 % (DSO_GRID_H / DSO_GRID_V_DIVISIONS)) == 0) ||
-                    (y1 == -1) || (y1 == 1)){				
+                    (y1 == -1) || (y1 == 1)){
                 *pvslice = DSO_GRID_COLOR;
-            }else{					
+            }else{
                 *pvslice = LCD_BLACK;
             }
             y1++;
@@ -171,7 +172,7 @@ void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
         }
     }else{
         // no grid rule
-        while(y1 <= y2){				
+        while(y1 <= y2){
             *pvslice = LCD_BLACK;
             y1++;
             pvslice++;
@@ -200,27 +201,27 @@ uint16_t i;
 void DSO_DrawGrid(void){
 uint16_t i;
 uint8_t hspace = DSO_GRID_W / DSO_GRID_H_DIVISIONS, vspace = DSO_GRID_H / DSO_GRID_V_DIVISIONS;
-    
+
     for(i=hspace; i < DSO_GRID_W; i+=hspace ){      //vertical dots
         DSO_DrawGridVline(i);
     }
-    
+
     for(i=vspace; i < DSO_GRID_H; i+=vspace ){      // Horizontal dots
         DSO_DrawGridHline(i);
     }
-    
+
     DSO_DrawGridVline((DSO_GRID_W/2) - 1);          //Y axis Highlight
     DSO_DrawGridVline((DSO_GRID_W/2) + 1);
-    
+
     DSO_DrawGridHline((DSO_GRID_H/2) - 1);          //X axis Highlight
     DSO_DrawGridHline((DSO_GRID_H/2) + 1);
-    
+
     LCD_Rect(DSO_GRID_ORIGIN_X - 1, DSO_GRID_ORIGIN_Y - 1, DSO_GRID_W + 1, DSO_GRID_H + 1, DSO_GRID_FRAME_COLOR);    //Outside frame
 }
 
 void DSO_ClearGrid(void)
 {
-    LCD_FillRect(DSO_GRID_ORIGIN_X, DSO_GRID_ORIGIN_Y, DSO_GRID_W, DSO_GRID_H, LCD_BLACK);  
+    LCD_FillRect(DSO_GRID_ORIGIN_X, DSO_GRID_ORIGIN_Y, DSO_GRID_W, DSO_GRID_H, LCD_BLACK);
     DSO_DrawGrid();
 }
 
@@ -231,7 +232,7 @@ void DSO_ChannelCursor(Channel *ch){
 uint8_t a;
     if(!ch->active)
         return;
-        
+
     for(a = 0; a < DSO_CURSOR_W; a++){
         LCD_FillRect(
             (DSO_GRID_ORIGIN_X - 2 - DSO_CURSOR_W) + a, // cursor is drawn 2 pixel before grid
@@ -289,7 +290,7 @@ Channel *ch;
             default:
                 break;
         }
-    
+
 
         ch = &dso.channels[dso.channel];
         newpos = ch->pos + step;
@@ -313,14 +314,14 @@ Channel *ch;
 uint16_t DSO_ChannelUpdateVscale(Channel *ch){
 uint16_t scale = vscales[ch->scaleidx];
 
-    LIB2D_SetFcolor(DSO_TRACE_COLOR);    
+    LIB2D_SetFcolor(DSO_TRACE_COLOR);
     LCD_FillRoundRect(
             DSO_VSCALE_DRO_X,
             DSO_VSCALE_DRO_Y,
             LIB2D_GetFontWidth() * DSO_VSCALE_DRO_W,
             LIB2D_GetFontHeight() + DSO_VSCALE_DRO_H,
             LCD_BLACK);
-             
+
     LIB2D_SetPos(
     		DSO_VSCALE_DRO_X + LIB2D_GetFontWidth(),
             DSO_VSCALE_DRO_Y + DSO_VSCALE_DRO_H/2);
@@ -367,14 +368,14 @@ uint16_t index;
 
 void DSO_DrawMenuItem(Menu *dm, uint8_t item, uint8_t selected){
 uint16_t x,y;
-    
+
     x = dm->x + DSO_GRID_ORIGIN_X;
-    y = dm->y + DSO_GRID_ORIGIN_Y;    
-    
+    y = dm->y + DSO_GRID_ORIGIN_Y;
+
     if( selected ){
         LIB2D_SetFcolor(dm->sfcolor);
         LIB2D_SetBcolor(dm->sbcolor);
-        LCD_FillRect(x,         
+        LCD_FillRect(x,
                      y + DSO_MENU_TOP_PADDING - 1 +
                     ((LIB2D_GetFontHeight() + DSO_MENU_TOP_PADDING) * item),
                     dm->w,
@@ -383,23 +384,23 @@ uint16_t x,y;
     }else{
         LIB2D_SetFcolor(dm->fcolor);
         LIB2D_SetBcolor(dm->bcolor);
-        LCD_FillRect(x,         
+        LCD_FillRect(x,
                      y + DSO_MENU_TOP_PADDING -1 +
                     ((LIB2D_GetFontHeight() + DSO_MENU_TOP_PADDING) * item),
                     dm->w,
                     LIB2D_GetFontHeight() + 2,
                     dm->bcolor);
     }
-    
-    LIB2D_Text(x + DSO_MENU_LEFT_PADDING,         
-                 y + DSO_MENU_TOP_PADDING + 
-                 ((LIB2D_GetFontHeight() + 
+
+    LIB2D_Text(x + DSO_MENU_LEFT_PADDING,
+                 y + DSO_MENU_TOP_PADDING +
+                 ((LIB2D_GetFontHeight() +
                  DSO_MENU_TOP_PADDING) * item),
                  dm->items[item].name);
 }
 
 uint8_t DSO_ShowMenu(Menu *dm){
-int8_t i;  
+int8_t i;
 
 //printf("draw menu %u\n", dm->x);
 //LIB2D_SetFont(corrierFont);
@@ -409,38 +410,38 @@ int8_t i;
                      dm->y + DSO_GRID_ORIGIN_Y,
                      dm->w, dm->h, dm->bcolor);
 
-        for(i=0; i< dm->nitems; i++){           
+        for(i=0; i< dm->nitems; i++){
             DSO_DrawMenuItem(dm, i, i == dm->select ? ON : OFF);
         }
-        dm->visible = ON;  
+        dm->visible = ON;
     }
-    
+
     if(BUTTON_GetEvents() == BUTTON_PRESSED){
         switch(BUTTON_GetValue()){
             case BUTTON_LEFT:
                 DSO_DrawMenuItem(dm, dm->select, OFF);
                 if((--dm->select) < 0)
-                    dm->select = 0;         
+                    dm->select = 0;
                 break;
-                    
+
             case BUTTON_RIGHT:
-                DSO_DrawMenuItem(dm, dm->select, OFF);                             
+                DSO_DrawMenuItem(dm, dm->select, OFF);
                 if((++dm->select) > dm->nitems - 1)
-                    dm->select = dm->nitems - 1;    
+                    dm->select = dm->nitems - 1;
                 break;
 
             case BUTTON_A:
                 dm->visible = OFF;
-                return ON;                
-                
+                return ON;
+
             default:
                 return OFF;
-        }             
+        }
         DSO_DrawMenuItem(dm, dm->select, ON);
         LIB2D_SetBcolor(LCD_BLACK);
-    }  
-     
-//LIB2D_SetFont(defaultFont);  
+    }
+
+//LIB2D_SetFont(defaultFont);
     return OFF;
 }
 
@@ -448,8 +449,8 @@ void DSO_HideMenu(Menu *dm){
 uint16_t i;
     for(i = dm->x; i < dm->x + dm->w; i++)
         DSO_DrawGridSlice(
-            -((DSO_GRID_H/2) - dm->y) , 
-            -((DSO_GRID_H/2) - dm->y) + dm->h , 
+            -((DSO_GRID_H/2) - dm->y) ,
+            -((DSO_GRID_H/2) - dm->y) + dm->h ,
             i);
     dm->visible = OFF;
 }
@@ -463,7 +464,7 @@ uint16_t timebase = tbases[ds->timebase];
             LIB2D_GetFontWidth() * DSO_TIMEBASE_DRO_W,
             LIB2D_GetFontHeight() + DSO_TIMEBASE_DRO_H,
             LCD_BLACK);
-             
+
     LIB2D_SetPos(
     		DSO_TIMEBASE_DRO_X + LIB2D_GetFontWidth(),
             DSO_TIMEBASE_DRO_Y + DSO_TIMEBASE_DRO_H/2);
@@ -477,9 +478,10 @@ uint16_t timebase = tbases[ds->timebase];
     }
     return timebase;
 }
-   
+
 
 uint8_t DSO_SelectHpos(void *data){
+    (void)data;
     if(BUTTON_GetEvents() == BUTTON_PRESSED || BUTTON_GetEvents() == BUTTON_HOLD){
             switch(BUTTON_GetValue()){
                 case BUTTON_LEFT:
@@ -507,21 +509,21 @@ uint8_t DSO_SelectHpos(void *data){
                     return ON;
                 default:
                     break;
-                }   
+                }
         }
         return OFF;
 }
 
 uint8_t DSO_SelectTbase(void *data){
-
+    (void)data;
     if(BUTTON_GetEvents() == BUTTON_PRESSED){
         switch(BUTTON_GetValue()){
-            case BUTTON_RIGHT:              
+            case BUTTON_RIGHT:
                 if(dso.timebase < (sizeof(tbases)/sizeof(uint16_t))-1)
                     dso.timebase++;
-                    //printf("Button RIGHT %u\n",BUTTON_RIGHT);                
+                    //printf("Button RIGHT %u\n",BUTTON_RIGHT);
                 break;
-                    
+
             case BUTTON_LEFT:
                 if( dso.timebase > 0 )
                     dso.timebase--;
@@ -529,13 +531,13 @@ uint8_t DSO_SelectTbase(void *data){
 
             case BUTTON_A:
                 return ON;
-                    
+
             default:
                 break;;
             }
             CAP_SetSampleRate(DSO_DrawTimeBase(&dso) / DSO_SAMPLES_PER_DIVISION);
     }
-    return OFF; 
+    return OFF;
 }
 
 void DSO_TriggerCursor(Trigger *tg){
@@ -551,19 +553,20 @@ int8_t i;
 }
 
 uint8_t DSO_TriggerLevel(void *data){
-int8_t step = 0;
-int16_t newpos;
+    int8_t step = 0;
+    int16_t newpos;
+    (void)data;
     if(BUTTON_GetEvents() == BUTTON_PRESSED || BUTTON_GetEvents() == BUTTON_HOLD){
         switch(BUTTON_GetValue()){
 #if defined(__BLUEBOARD__) || defined(__EMU__)
             case BUTTON_UP:
             	step = -1;
                 break;
-                    
+
             case BUTTON_DOWN:
             	step = 1;
                 break;
-                
+
             case BUTTON_LEFT:
             case BUTTON_RIGHT:
                 step = -dso.trigger.pos ;
@@ -610,7 +613,7 @@ int16_t newpos;
         DSO_TriggerCursor(&dso.trigger);
         CONTROL_SetTriggerLevel(dso.trigger.pos);
     }
-    return OFF; 
+    return OFF;
 }
 
 /*
@@ -638,7 +641,7 @@ uint8_t DSO_TriggerEdge(void *data){
             DSO_TGMODE_DRO_H,
             LCD_BLACK);
 
-    
+
     uint16_t *pdata = vslice;
 
     for(uint8_t j = 0; j < ih; j++){
@@ -656,7 +659,8 @@ uint8_t DSO_TriggerEdge(void *data){
 }
 
 void DSO_TriggerStatus(uint8_t tgs){
-char *st;
+    char *st;
+    (void)tgs;
     LCD_FillRoundRect(
             DSO_TGSWEEP_DRO_X,
             DSO_TGSWEEP_DRO_Y,
@@ -688,6 +692,7 @@ char *st;
 }
 
 void DSO_TriggerInfo(Trigger *tg){
+    (void)tg;
     //TODO Add info on trigger level and edge
 }
 
@@ -711,11 +716,11 @@ void DSO_DrawSample(Channel *ch, uint16_t sindex, uint16_t x){
 
     p1 = map(ch->buffer[sindex] + DSO_ZERO_CAL, 0 , DSO_SAMPLE_MAX_VALUE, (DSO_GRID_H/2), -(DSO_GRID_H/2));        // map sample value to display grid
     p2 = map(ch->buffer[nextindex] + DSO_ZERO_CAL, 0 , DSO_SAMPLE_MAX_VALUE, (DSO_GRID_H/2), -(DSO_GRID_H/2));
-    
+
     p1 = (p1 > (DSO_GRID_H/2)) ? (DSO_GRID_H/2) : p1;     // clip point1 top if off screen
     p1 = (p1 < -(DSO_GRID_H/2)) ? -(DSO_GRID_H/2) : p1;   // clip point bottom if off screen
 
-    screenwave[x] = p1;    
+    screenwave[x] = p1;
 
     if( p1 == p2){
         LCD_Pixel(x + DSO_GRID_ORIGIN_X, p1 + DSO_GRID_CENTER, ch->color);
@@ -723,15 +728,15 @@ void DSO_DrawSample(Channel *ch, uint16_t sindex, uint16_t x){
     else{
         p2 = (p2 > (DSO_GRID_H/2)) ? (DSO_GRID_H/2) : p2;   // clip point2 top
         p2 = (p2 < -(DSO_GRID_H/2)) ? -(DSO_GRID_H/2) : p2; // clip point2 bottom
-        LCD_Line(x + DSO_GRID_ORIGIN_X, DSO_GRID_CENTER + p1, 
-                 x + DSO_GRID_ORIGIN_X, DSO_GRID_CENTER + p2, 
+        LCD_Line(x + DSO_GRID_ORIGIN_X, DSO_GRID_CENTER + p1,
+                 x + DSO_GRID_ORIGIN_X, DSO_GRID_CENTER + p2,
                  ch->color);
     }
 }
 
 void DSO_DrawWaves(void){
 uint32_t i, sidx;
-  
+
     UTIL_StartTiming();
     sidx = CAP_GetTriggerOffset();
 
@@ -745,9 +750,9 @@ uint32_t i, sidx;
 
     for(i = 0; i < DSO_GRID_W; i++, sidx++){
         DSO_DrawGridSlice(screenwave[i], screenwave[i + 1], i);
-        DSO_DrawSample(&dso.channels[0], sidx, i); 
+        DSO_DrawSample(&dso.channels[0], sidx, i);
         #ifndef DSO_SINGLE_CHANNEL
-        DSO_DrawSample(&dso.channels[1], sidx, i); 
+        DSO_DrawSample(&dso.channels[1], sidx, i);
         #endif
     }
 
@@ -769,26 +774,26 @@ void DSO_SystemInfo(void){
 
 void DSO_Init(void){
 
-	DSO_SystemInfo();       
-    
+	DSO_SystemInfo();
+
     LCD_Clear(DSO_BACKGROUND);
 
-    DSO_ClearGrid();    
+    DSO_ClearGrid();
 
     dso.hpos = 0;
     DSO_DrawHpos(DSO_HPOS_W/2);
 
     dso.timebase = TB_1MS_IDX - 3;
     DSO_DrawTimeBase(&dso);
-    
+
     dso.trigger.index = (DSO_GRID_W / 2);
-    dso.channel = DSO_SIGNAL0_CHANNEL;   
-   
+    dso.channel = DSO_SIGNAL0_CHANNEL;
+
     dso.trigger.color = LCD_ORANGE;
     dso.trigger.mode = TRIGGER_AUTO;
-    dso.trigger.edge = TRIGGER_RISING_EDGE;    
+    dso.trigger.edge = TRIGGER_RISING_EDGE;
 	dso.trigger.pos = 0;
-    
+
     DSO_TriggerCursor(&dso.trigger);
 
     DSO_TriggerStatus(dso.trigger.mode);
@@ -798,18 +803,18 @@ void DSO_Init(void){
     dso.channels[DSO_SIGNAL0_CHANNEL].scaleidx = VS_1V_IDX;
     dso.channels[DSO_SIGNAL0_CHANNEL].color = LCD_YELLOW;
     dso.channels[DSO_SIGNAL0_CHANNEL].active = ON;
-    dso.channels[DSO_SIGNAL0_CHANNEL].buffer = samples;      //buffer  
-    
-#ifndef DSO_SINGLE_CHANNEL      
+    dso.channels[DSO_SIGNAL0_CHANNEL].buffer = samples;      //buffer
+
+#ifndef DSO_SINGLE_CHANNEL
     dso.channels[1].cursor.pos = 0;
     dso.channels[1].cursor.color = BLUE;
-    dso.channels[1].cursor.active = ON;    
+    dso.channels[1].cursor.active = ON;
 #endif
 
     DSO_ChannelUpdateVscale(&dso.channels[DSO_SIGNAL0_CHANNEL]);
 
     CONTROL_Init(&dso);
-    
+
     DSO_ChannelUpdateVpos(&dso,DSO_SIGNAL0_CHANNEL, DSO_MAX_CHANNELS);
 
     dso.activeControl = DSO_SelectTbase;
@@ -818,7 +823,7 @@ void DSO_Init(void){
     memset(screenwave,0,512); // clear old wave storage
 
     CONTROL_TestSignal(ON);
-    
+
     LCD_Bkl(ON);
 
     CAP_Init();
@@ -829,11 +834,11 @@ void DSO_Run(uint8_t doloop){
 uint32_t ticks;
 uint32_t btn;
 	do{
-      ticks = GetTick();	   
+      ticks = GetTick();
 		switch(dso.trigger.mode){
 			case TRIGGER_AUTO:              // display signal even if trigger not present
                 if(CAP_IsEnded()){
-                   DSO_DrawWaves(); 
+                   DSO_DrawWaves();
                    if( CAP_Triggered()){
                 	   LED_ON;
                 	   DelayMs(10);
@@ -882,7 +887,7 @@ uint32_t btn;
 		    DelayMs(2000);
 		    POWER_PowerOff();
 		}
-      
+
 		BUTTON_Read();
 		if(dso.activeControl(dso.menudata)){
 			//mainmenu.select = 0;
@@ -893,7 +898,7 @@ uint32_t btn;
 		ticks = ElapsedTicks(ticks) / 1000;  // convert to ms
 		if(ticks < 20)                       // 50Hz refresh
 		    DelayMs(20 - ticks);
-            
+
 	}while(doloop);
 }
 
