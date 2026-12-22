@@ -26,7 +26,6 @@ $(APP_PATH)/tdso_test.c \
 $(APP_PATH)/tdso_util.c \
 
 CPPSRCS =\
-#$(APP_PATH)/tdso_gui.cpp \
 
 include $(TARGET_PATH)/sources.mk
 
@@ -37,7 +36,7 @@ USE_HAL_DRIVER \
 __weak='__attribute__((weak))' \
 __packet='__attribute__((__packed__))'
 
-OPT =-O2 -g -Wall -Wextra -fmessage-length=30
+OPT =-O2 -g -Wall -Wextra -fmessage-length=50
 
 #LIBS =-lgcc #-lc -lnosys
 #SPECS +=--specs=nosys.specs
