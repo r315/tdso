@@ -8,10 +8,24 @@ extern "C" {
 #endif
 
 #define DSO_VERSION 			"V1.0"
-#define DSO_BACKGROUND			RGB565(32,32,32)
+#define DSO_SCREEN_W            320
+#define DSO_SCREEN_H            240
 
-#define DSO_GRID_COLOR 			RGB565(64,64,64)
-#define DSO_GRID_FRAME_COLOR 	LCD_WHITE
+/* Unified dark UI palette */
+#define DSO_BACKGROUND			RGB565(8,12,18)
+#define DSO_PANEL_COLOR			RGB565(16,22,32)
+#define DSO_PANEL_BORDER		RGB565(42,54,72)
+#define DSO_TEXT_COLOR			RGB565(236,242,250)
+#define DSO_TEXT_DIM_COLOR		RGB565(132,148,168)
+#define DSO_ACCENT_COLOR		RGB565(0,196,224)
+#define DSO_GOOD_COLOR			RGB565(64,220,130)
+#define DSO_WARN_COLOR			RGB565(255,190,60)
+#define DSO_ERROR_COLOR			RGB565(255,84,84)
+
+#define DSO_GRID_BG				RGB565(4,7,11)
+#define DSO_GRID_COLOR 			RGB565(36,46,60)
+#define DSO_GRID_AXIS_COLOR		RGB565(70,88,110)
+#define DSO_GRID_FRAME_COLOR 	DSO_PANEL_BORDER
 #define DSO_GRID_ORIGIN_X 		12
 #define DSO_GRID_ORIGIN_Y 		16
 #define DSO_GRID_W 301
@@ -20,56 +34,64 @@ extern "C" {
 #define DSO_GRID_V_DIVISIONS 	8
 #define DSO_GRID_DOT_SPACE 		5
 #define DSO_GRID_CENTER 		(DSO_GRID_ORIGIN_Y + (DSO_GRID_H / 2))
-
-#define DSO_TIMEBASE_DRO_X 		257
-#define DSO_TIMEBASE_DRO_Y 		222
-#define DSO_TIMEBASE_DRO_W 		7
-#define DSO_TIMEBASE_DRO_H 		4
 #define DSO_SAMPLES_PER_DIVISION (DSO_GRID_W/DSO_GRID_H_DIVISIONS)
 
-#define DSO_VSCALE_DRO_X 		DSO_GRID_ORIGIN_X //40
-#define DSO_VSCALE_DRO_Y    	222
-#define DSO_VSCALE_DRO_W    	7
-#define DSO_VSCALE_DRO_H    	4
-#define DSO_ZERO_CAL        	0
-
+/* Top status bar */
+#define DSO_TOPBAR_H            16
 #define DSO_HPOS_ORIGIN_X 		(DSO_GRID_ORIGIN_X + (DSO_GRID_W/2))
 #define DSO_HPOS_ORIGIN_Y 		2
-#define DSO_HPOS_W 				128 //DSO_GRID_W/2
+#define DSO_HPOS_W 				128
 #define DSO_HPOS_H 				9
-#define DSO_HPOS_COLOR 			LCD_CYAN
-#define DSO_HPOS_BOX_W 			(DSO_GRID_W/DSO_GRID_H_DIVISIONS)
+#define DSO_HPOS_COLOR 			RGB565(88,104,124)
+#define DSO_HPOS_BOX_W 			7
 #define DSO_HPOS_BOX_ORIGIN 	(DSO_HPOS_ORIGIN_X - (DSO_HPOS_BOX_W/2))
-#define DSO_HPOS_BOX_COLOR 		LCD_GOLD
+#define DSO_HPOS_BOX_COLOR 		DSO_ACCENT_COLOR
 
-#define DSO_TGSWEEP_DRO_X 		DSO_GRID_ORIGIN_X
-#define DSO_TGSWEEP_DRO_Y 		2
-#define DSO_TGSWEEP_DRO_W 		(7 * 8)
-#define DSO_TGSWEEP_DRO_H 		(4 + 8)
-#define DSO_TGSWEEP_DRO_COLOR 	LCD_GREEN
-#define DSO_TGMODE_DRO_X 		265
-#define DSO_TGMODE_DRO_Y 		2
-#define DSO_TGMODE_DRO_W 		(6 * 8)
-#define DSO_TGMODE_DRO_H 		(4 + 8)
-#define DSO_TGMODE_DRO_COLOR 	LCD_GREEN
-#define DSO_TGEDGE_DRO_X 		(DSO_TGMODE_DRO_X + 8)
-#define DSO_TGEDGE_DRO_Y  		DSO_TGMODE_DRO_Y
-#define DSO_TG_EDGE_COLOR 		LCD_CYAN
+#define DSO_TGSTATUS_X          4
+#define DSO_TGSTATUS_Y          4
+#define DSO_TGSTATUS_W          56
+#define DSO_TGSTATUS_H          8
+#define DSO_TGSTATUS_TEXT_X     (DSO_TGSTATUS_X + 7)
 
-#define DSO_TRIGGER_MENU_BG		RGB565(64,64,64)
-#define DSO_TRIGGER_MENU_FG		RGB565(51,85,126)
+#define DSO_TGLABEL_X           259
+#define DSO_TGLABEL_Y           4
+#define DSO_TGEDGE_DRO_X 		299
+#define DSO_TGEDGE_DRO_Y  		2
+#define DSO_TG_EDGE_COLOR 		DSO_ACCENT_COLOR
 
-#define DSO_TRACE_COLOR 		LCD_CYAN
-#define DSO_DEFAULT_COLOR 		LCD_WHITE
+/* Bottom readout bar: four fixed cells */
+#define DSO_BOTTOM_BAR_Y        (DSO_GRID_ORIGIN_Y + DSO_GRID_H)
+#define DSO_BOTTOM_BAR_H        (DSO_SCREEN_H - DSO_BOTTOM_BAR_Y)
+#define DSO_READOUT_CELL_W      80
+#define DSO_READOUT_LABEL_Y     (DSO_BOTTOM_BAR_Y + 3)
+#define DSO_READOUT_VALUE_Y     (DSO_BOTTOM_BAR_Y + 13)
+#define DSO_READOUT_PAD_X       6
+#define DSO_READOUT_VALUE_W     (DSO_READOUT_CELL_W - (DSO_READOUT_PAD_X * 2))
+
+/* Menu styling */
+#define DSO_MENU_BG             RGB565(18,24,34)
+#define DSO_MENU_BORDER         RGB565(52,68,90)
+#define DSO_MENU_FG             RGB565(210,220,232)
+#define DSO_MENU_SEL_BG         RGB565(0,86,110)
+#define DSO_MENU_SEL_FG         LCD_WHITE
+#define DSO_MENU_ITEM_H         13
+#define DSO_MENU_LIST_Y         20
+#define DSO_MENU_CHROME_H       37
+#define DSO_MENU_LEFT_PADDING   10
+#define DSO_TRIGGER_MENU_BG     DSO_MENU_BG
+#define DSO_TRIGGER_MENU_FG     DSO_MENU_SEL_BG
+
+#define DSO_ZERO_CAL            0
+
+#define DSO_TRACE_COLOR 		RGB565(255,214,64)
+#define DSO_TRIGGER_COLOR       RGB565(255,142,48)
+#define DSO_TRIGGER_LINE_COLOR  RGB565(138,78,32)
+#define DSO_DEFAULT_COLOR 		DSO_TEXT_COLOR
 
 #define DSO_MAX_CURSORS 		2
 #define DSO_CURSOR_H 			9
 #define DSO_CURSOR_W 			5
 #define DSO_CURSOR_ORIGIN 		(DSO_GRID_ORIGIN_Y + (DSO_GRID_H/2) - (DSO_CURSOR_H/2))
-
-#define DSO_MENU_LEFT_PADDING 	5
-#define DSO_MENU_TOP_PADDING  	5
-#define DSO_MENU_ITEM_SPACING 	15
 
 #define DSO_SINGLE_CHANNEL
 #ifdef DSO_SINGLE_CHANNEL
@@ -160,6 +182,7 @@ typedef struct{
 	uint16_t y;         // Y Absolute position
 	uint16_t w;         // Width of menu
 	uint16_t h;	        // Height of menu
+	const char *title;  // Menu title
 	Menuentry *items;   // pointer to items on menu
 	uint8_t nitems;     // items count
 	uint16_t fcolor;    // Text fore color

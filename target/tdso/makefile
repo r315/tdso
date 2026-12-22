@@ -82,7 +82,7 @@ $(EXEC).hex: $(EXEC).elf
 	$(VERBOSE)$(OBJCOPY) -O ihex -j .text -j .data $< $@
 
 $(EXEC).bin: $(EXEC).elf
-	$(VERBOSE)$(OBJCOPY) -O binary -j .text -j .data $< $@
+	$(VERBOSE)$(OBJCOPY) $< $@
 
 size: $(EXEC).elf
 	@echo "---- Sections Summary ---"
@@ -111,12 +111,12 @@ doc:
 
 $(EXEC).jlink: $(EXEC).bin
 	@echo "Creating Jlink configuration file"
-	@echo "loadbin $< 0x0000000" > $@
+	@echo "loadbin $< 0x08000000" > $@
 	@echo "r" >> $@
 	@echo "q" >> $@
 
 flash: $(EXEC).jlink #tdso.bin #$(TARGET).bin
-	"$(JLINK)" -device $(DEVICE) -if SWD -speed auto -CommanderScript $<
+	"$(JLINK)" -device STM32F103C8 -if SWD -speed auto -CommanderScript $<
 
 $(EXEC).cfg:
 	@echo "Creating openocd configuration file"

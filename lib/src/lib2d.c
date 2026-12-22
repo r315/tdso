@@ -21,7 +21,11 @@ typedef struct lib2d_s{
 }lib2d_t;
 
 static lib2d_t lib2d;
-static uint16_t scratch[8 * 8 * 2]; // font dependent
+/* Two character buffers so the next glyph can be prepared while the previous
+ * one is still being transferred to the display by DMA. 256 entries are
+ * enough for a double-scaled 8x8 glyph (16x16). */
+#define LIB2D_SCRATCH_SLOT 256
+static uint16_t scratch[LIB2D_SCRATCH_SLOT * 2];
 static uint16_t scratch_offset;
 //-----------------------------------------------------------
 //
@@ -76,37 +80,23 @@ static uint16_t drawCharTransparent(uint16_t x, uint16_t y, uint8_t *char_data, 
 static uint16_t drawCharDouble(uint16_t x, uint16_t y, uint8_t *char_data, uint16_t *buffer)
 {
 	uint8_t w,h;
-    (void)y; (void)buffer;
-    //LCD_Window(x,y,lib2d.font->w * 2, lib2d.font->h * 2);
-	for (h=0;h<lib2d.font->h;h++){			    // altura
-		for(w=0;w<lib2d.font->w;w++){			// primeira linha
-			if(*char_data & (0x80 >> w))	// se pixel
-			{
-				//LCD_Data(lib2d.forecolor);			// desenha 2 px w de FC
-				//LCD_Data(lib2d.forecolor);
-			}
-	        else
-			{
-    	        //LCD_Data(lib2d.backcolor);			// desenha 2 px w de BC
-				//LCD_Data(lib2d.backcolor);
-			}
+	uint16_t *pbuf = buffer;
+	uint16_t row_w = (uint16_t)lib2d.font->w * 2;
+
+	for (h = 0; h < lib2d.font->h; h++){
+		uint16_t *row_start = pbuf;
+		for(w = 0; w < lib2d.font->w; w++){
+			uint16_t c = (*char_data & (0x80 >> w)) ? lib2d.forecolor : lib2d.backcolor;
+			*pbuf++ = c;
+			*pbuf++ = c;
 		}
-		for(w=0;w<lib2d.font->w;w++)			// segunda linha igual a primeira
-		{
-			if(*char_data & (0x80 >> w))
-			{
-				//LCD_Data(lib2d.forecolor);
-				//LCD_Data(lib2d.forecolor);
-			}
-	        else
-			{
-    	        //LCD_Data(lib2d.backcolor);
-				//LCD_Data(lib2d.backcolor);
-			}
+		for(w = 0; w < row_w; w++){
+			*pbuf++ = row_start[w];
 		}
-		char_data += 1;
+		char_data++;
  	}
-	return x+(lib2d.font->w * 2);
+	LCD_WriteArea(x, y, row_w, (uint16_t)lib2d.font->h * 2, buffer);
+	return x + row_w;
 }
 
 void LIB2D_SetColors(uint16_t fc, uint16_t bc){ lib2d.forecolor = fc; lib2d.backcolor = bc;}
@@ -134,7 +124,7 @@ void LIB2D_SetCursor(uint16_t x, uint16_t y){
 uint16_t LIB2D_Char(uint16_t x, uint16_t y, uint8_t c)
 {
     c -= 0x20;
-	scratch_offset = (scratch_offset == 0) ? 8*8 : 0;
+	scratch_offset = (scratch_offset == 0) ? LIB2D_SCRATCH_SLOT : 0;
 	return lib2d.drawChar(x, y, (uint8_t*)lib2d.font->data + (c * lib2d.font->h), scratch + scratch_offset);
 }
 //----------------------------------------------------------

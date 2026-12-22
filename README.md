@@ -69,7 +69,7 @@ added there.
 | Option | Default | Description |
 |---|---|---|
 | `DSO_DEBUG_OVERLAY` | `0` | Draw timing / waves-per-second debug text on the grid |
-| `DSO_ENABLE_MEASUREMENTS` | `1` | Show Vpp and frequency readout below the grid |
+| `DSO_ENABLE_MEASUREMENTS` | `1` | Show Vpp and frequency in the bottom bar cells |
 | `DSO_ENABLE_TEST_MODE` | `1` | Enable power-on self-test (hold CENTER at boot) |
 
 Override with `-D` on the compiler command line if needed.
@@ -84,9 +84,23 @@ Override with `-D` on the compiler command line if needed.
 ## Usage
 
 - Power on: press the power button. Hold it for ~3 s to power off.
+- Boot splash shows `TDSO`, hardware summary and firmware version for ~1.5 s
+  before the scope starts.
 - Normal mode: hold CENTER at boot is **not** pressed -> oscilloscope UI.
 - Test mode: hold CENTER while powering on, release after the LED blinks.
   Shows front-end/button/battery tests and a multi-switch slider test.
+- Display layout (dark UI with near-black grid and slate panels):
+  - Top bar: color-coded trigger state (`AUTO` green, `NORM` cyan,
+    `READY` yellow, `STOP` red), horizontal-position slider, `TRIG` label and
+    trigger edge icon.
+  - Grid: dotted divisions, highlighted center axes, dashed trigger level
+    line with a right-edge cursor, and a left-edge channel position cursor.
+  - Bottom bar: four fixed cells for `V/DIV`, `T/DIV`, `Vpp` and frequency
+    with dim labels and colored values.
+- Main and trigger menus are floating panels with a title, accent selection
+  bar/row highlight and footer hints (`<> SEL  A:OK`). While a menu is open the
+  waveform is paused so the menu stays readable; closing it restores the trace
+  underneath.
 - Scope controls:
   - `LEFT` / `RIGHT`: decrease/increase the active control
   - `LEFT|LEFT2` / `RIGHT|RIGHT2`: fast step (4x)
@@ -97,9 +111,10 @@ Override with `-D` on the compiler command line if needed.
 - Single-shot: selecting `Single` arms the trigger and shows `READY`.
   After a triggered capture the display stops (`STOP`); press `LEFT` or
   `RIGHT` to re-arm.
-- Measurements (below the grid): peak-to-peak voltage and estimated frequency.
-  Values are computed from the 2048-sample capture buffer using the selected
-  vertical scale and sample interval.
+- Measurements (bottom bar `Vpp`/`Freq` cells): peak-to-peak voltage and
+  estimated frequency. Values are computed from the 2048-sample capture buffer
+  using the selected vertical scale and sample interval. In Auto mode they are
+  refreshed at ~5 Hz, and the cells are only redrawn when a value changes.
 
 ## Software architecture
 
@@ -145,7 +160,9 @@ Override with `-D` on the compiler command line if needed.
 - DMA transfer-complete stops the timers and marks the capture as done.
 - The display draws 301 columns (12 horizontal divisions, ~25 samples/div)
   centered on the trigger sample when a trigger occurred, or on the middle
-  of the buffer otherwise.
+  of the buffer otherwise. Each column is composed as grid background, dashed
+  trigger line and trace in one `LCD_WriteArea()` call, using double-buffered
+  slice/row buffers for safe DMA transfers and reduced SPI traffic.
 - `app/measure.c` computes Vpp, Vavg, Vrms and frequency from the capture
   buffer; `tests/` contains host-side unit tests for it.
 
