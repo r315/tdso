@@ -7,4 +7,6 @@ program:
 	@"$(MAKE)" -C target/tdso BUILD_DIR=$(BUILD_PATH)/tdso ROOT_PATH=$(CURDIR) flash
 
 clean:
-	@rm -r $(BUILD_PATH)
+	@rm -rf $(BUILD_PATH)
+
+.PHONY: tdso program clean

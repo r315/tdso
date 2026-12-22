@@ -76,6 +76,13 @@ void CAP_Init(void){
     RCC->APB2RSTR |= RCC_APB2ENR_ADC1EN;
     RCC->APB2RSTR &= ~RCC_APB2ENR_ADC1EN;
 
+    /*
+     * ADC clock = PCLK2 / 4 = 18 MHz.
+     * Note: this is above the 14 MHz datasheet maximum, but is required to
+     * fit a 14-cycle conversion into the 1 us (1 Msps) sample period.
+     * Use RCC_CFGR_ADCPRE_DIV6 (12 MHz, in spec) if 1 Msps is not required;
+     * in that case cap the minimum sample interval to ~1.2 us.
+     */
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_ADCPRE) |
                  RCC_CFGR_ADCPRE_DIV4;      // ADC clock source = PCLK /4
 
@@ -96,7 +103,7 @@ void CAP_Init(void){
 #endif
 
     ADC2->SQR3 = 0;							// Select AN channel 0
-    ADC1->SMPR2 = ADC_SMPR2_SMP0_(0);       // CH0 sample time: 1.5 cycles
+    ADC1->SMPR2 = ADC_SMPR2_SMP0_(0);       // CH0 sample time: 1.5 cycles (14 cycles total conversion)
 
     NVIC_EnableIRQ(DMA1_Channel1_IRQn);
 
@@ -120,10 +127,10 @@ void CAP_Init(void){
     TIM1->PSC = 0;                          // /1 We want to count TIM4 events
     TIM1->ARR = 0xFFFF;                     // allow max count for capture
 
-    /** 
-     * Configure Timer 4 as time base
-     * Each time Timer 4 matches CCR4 it toggles OC4REF signal.
-     * ADC conversion is triggered on rising edge of OC4REF
+    /**
+     * Configure Timer 4 as time base.
+     * OC4REF is a PWM waveform with one rising edge per timer period.
+     * ADC conversion is triggered on the rising edge of OC4REF (TRGO).
      * */
     RCC->APB1ENR  |= RCC_APB1ENR_TIM4EN;    // Enable Timer 4
     RCC->APB1RSTR |= RCC_APB1ENR_TIM4EN;    // Reset timer registers

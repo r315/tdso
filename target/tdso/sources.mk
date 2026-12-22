@@ -23,18 +23,18 @@ $(TARGET_PATH)/startup_stm32f103.c \
 $(TARGET_PATH)/sample_engine.c \
 
 HAL_SOURCES = \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_dma.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_pcd.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_pcd_ex.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_gpio.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_tim.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_rcc.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_rcc_ex.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_tim_ex.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_cortex.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_adc.c \
-$(DRIVER_HAL_PATH)/src/stm32f1xx_hal_adc_ex.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_dma.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_pcd.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_pcd_ex.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_gpio.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_tim.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_rcc.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_rcc_ex.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_tim_ex.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_cortex.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_adc.c \
+$(DRIVER_HAL_PATH)/Src/stm32f1xx_hal_adc_ex.c \
 
 CSRCS += $(HAL_SOURCES) $(BSP_SOURCES)
 LDSCRIPT ="$(TARGET_PATH)/STM32F103C8Tx_FLASH.ld"

@@ -129,26 +129,29 @@ void DSO_DrawHpos(uint8_t hp){
 void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
     uint16_t dy;
     uint16_t *pvslice = vslice;
-    int16_t sy;
+    int16_t sy, lo, hi;
 
-    if(y1 > y2){
-        dy = y2;
-        y2 = y1;
-        y1 = dy;
-    }
+    lo = (y1 < y2) ? y1 : y2;
+    hi = (y1 < y2) ? y2 : y1;
 
-    dy = y2 - y1;
+    // clip to window; keep at least a one pixel slice for erasing old trace
+    if(hi < -(DSO_GRID_H/2))
+        lo = hi = -(DSO_GRID_H/2);
+    if(lo >  (DSO_GRID_H/2))
+        lo = hi =  (DSO_GRID_H/2);
+    if(lo < -(DSO_GRID_H/2))
+        lo = -(DSO_GRID_H/2);
+    if(hi >  (DSO_GRID_H/2))
+        hi =  (DSO_GRID_H/2);
 
-    dy = (dy > DSO_GRID_H) ? DSO_GRID_H : dy;
-
-    y1 = (y1 < -(DSO_GRID_H/2)) ? -(DSO_GRID_H/2) : y1;    // clip to window
-    y2 = (y2 >  (DSO_GRID_H/2)) ? (DSO_GRID_H/2) : y2;
-    sy = y1;
+    dy = (uint16_t)(hi - lo + 1);
+    y1 = lo;
+    sy = lo;
 
     if( ((x % (DSO_GRID_W / DSO_GRID_H_DIVISIONS)) == 0) ||
             x == ((DSO_GRID_W /2) - 1) || x == ((DSO_GRID_W /2) + 1)){
         //vertical grid rule
-        while(y1 <= y2 ){
+        while(y1 <= hi ){
             if(((y1 % DSO_GRID_DOT_SPACE) == 0) ||
                 ( ((y1 == -1) || (y1 == 1)) && (x != ((DSO_GRID_W/2) -1)) && (x != ((DSO_GRID_W/2)) +1) )){
 				*pvslice = DSO_GRID_COLOR;
@@ -160,7 +163,7 @@ void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
         }
     }else if((x % DSO_GRID_DOT_SPACE) == 0){
         //horizontal grid rule
-        while(y1 <= y2 ){
+        while(y1 <= hi ){
             if(((y1 % (DSO_GRID_H / DSO_GRID_V_DIVISIONS)) == 0) ||
                     (y1 == -1) || (y1 == 1)){
                 *pvslice = DSO_GRID_COLOR;
@@ -172,14 +175,14 @@ void DSO_DrawGridSlice(int16_t y1, int16_t y2, uint16_t x){
         }
     }else{
         // no grid rule
-        while(y1 <= y2){
+        while(y1 <= hi){
             *pvslice = LCD_BLACK;
             y1++;
             pvslice++;
         }
     }
 
-    LCD_WriteArea(x + DSO_GRID_ORIGIN_X, sy + DSO_GRID_CENTER, 1, (dy > 0) ? dy + 1 : 1, vslice);
+    LCD_WriteArea(x + DSO_GRID_ORIGIN_X, sy + DSO_GRID_CENTER, 1, dy, vslice);
 }
 
 void DSO_DrawGridHline(uint16_t y){
@@ -521,7 +524,6 @@ uint8_t DSO_SelectTbase(void *data){
             case BUTTON_RIGHT:
                 if(dso.timebase < (sizeof(tbases)/sizeof(uint16_t))-1)
                     dso.timebase++;
-                    //printf("Button RIGHT %u\n",BUTTON_RIGHT);
                 break;
 
             case BUTTON_LEFT:
@@ -735,15 +737,18 @@ void DSO_DrawSample(Channel *ch, uint16_t sindex, uint16_t x){
 }
 
 void DSO_DrawWaves(void){
-uint32_t i, sidx;
+uint32_t i;
+int32_t sidx;
 
     UTIL_StartTiming();
     sidx = CAP_GetTriggerOffset();
 
-    if(sidx != 0){
-        sidx -= DSO_MAX_SAMPLES / 2;
+    if(sidx > 0){
+        // Place the trigger sample at the centre of the screen
+        sidx -= DSO_GRID_W / 2;
     }else{
-        sidx = DSO_MAX_SAMPLES / 2;
+        // No trigger: show the middle of the capture buffer
+        sidx = (DSO_MAX_SAMPLES / 2) - (DSO_GRID_W / 2);
     }
 
     sidx += dso.hpos;
@@ -820,7 +825,7 @@ void DSO_Init(void){
     dso.activeControl = DSO_SelectTbase;
     dso.menudata = NULL;
 
-    memset(screenwave,0,512); // clear old wave storage
+    memset(screenwave,0,sizeof(screenwave)); // clear old wave storage
 
     CONTROL_TestSignal(ON);
 
@@ -833,6 +838,7 @@ void DSO_Init(void){
 void DSO_Run(uint8_t doloop){
 uint32_t ticks;
 uint32_t btn;
+static uint32_t led_off_tick;
 	do{
       ticks = GetTick();
 		switch(dso.trigger.mode){
@@ -841,8 +847,7 @@ uint32_t btn;
                    DSO_DrawWaves();
                    if( CAP_Triggered()){
                 	   LED_ON;
-                	   DelayMs(10);
-                	   LED_OFF;
+                	   led_off_tick = GetTick() + 10;
                    }
                    CAP_Start(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES );
                 }
@@ -893,6 +898,11 @@ uint32_t btn;
 			//mainmenu.select = 0;
 			dso.activeControl = DSO_MenuSelector;
 			dso.menudata = &mainmenu;
+		}
+
+		if(led_off_tick && (int32_t)(GetTick() - led_off_tick) >= 0){
+			LED_OFF;
+			led_off_tick = 0;
 		}
 
 		ticks = ElapsedTicks(ticks) / 1000;  // convert to ms

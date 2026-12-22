@@ -41,7 +41,7 @@ OPT =-O2 -g -Wall -Wextra -fmessage-length=50
 #LIBS =-lgcc #-lc -lnosys
 #SPECS +=--specs=nosys.specs
 SPECS +=--specs=nano.specs
-GCFLAGS =-mcpu=cortex-m3 -mthumb -mfloat-abi=soft $(OPT) -fdata-sections -ffunction-sections -fno-builtin -std=gnu11
+GCFLAGS =-mcpu=cortex-m3 -mthumb -mfloat-abi=soft $(OPT) -fdata-sections -ffunction-sections -fno-builtin -std=gnu11 -MMD -MP
 LDFLAGS =-mcpu=cortex-m3 -mthumb -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,-gc-sections,-cref $(SPECS)
 #########################################################
 # TOOLCHAIN
@@ -55,8 +55,14 @@ SIZE = $(GCC_EXEC_PREFIX)-size
 OBJCOPY = $(GCC_EXEC_PREFIX)-objcopy
 OBJDUMP = $(GCC_EXEC_PREFIX)-objdump
 DBG = $(GCC_EXEC_PREFIX)-insight
-JLINK =JLink
 REMOVE = rm -fR
+
+ifeq ($(shell uname -s), Linux)
+JLINK =JLinkExe
+else
+JLINK =JLink
+endif
+
 ifndef V
 VERBOSE =@
 else
@@ -95,7 +101,7 @@ dis: $(EXEC).elf
 	$(VERBOSE)$(OBJDUMP) -S $< > $(TARGET).lst
 
 clean:
-	$(VERBOSE)$(REMOVE) $(BUILD_DIR)
+	$(VERBOSE)rm -rf $(BUILD_DIR)
 
 $(BUILD_DIR):
 	$(VERBOSE)mkdir -p $@
@@ -128,14 +134,16 @@ program: $(EXEC).elf $(TARGET).cfg
 	openocd -f $(TARGET).cfg -c "program $(EXEC).elf verify reset exit"
 
 
-$(BUILD_DIR)/%.o : %.c $(BUILD_DIR)
+$(BUILD_DIR)/%.o : %.c | $(BUILD_DIR)
 	@echo "[CC]  $<"
 	$(VERBOSE)$(GCC) $(GCFLAGS) $(addprefix -I, $(INCSPATH)) $(addprefix -D, $(GCSYMBOLS))  -c $< -o $@
 
-$(BUILD_DIR)/%.o : %.cpp $(BUILD_DIR)
+$(BUILD_DIR)/%.o : %.cpp | $(BUILD_DIR)
 	@echo "[CC]  $<"
 	$(VERBOSE)$(GPP) $(GCFLAGS) $(addprefix -I, $(INCSPATH)) $(addprefix -D, $(GCSYMBOLS))  -c $< -o $@
 
 $(BUILD_DIR)/%.o : %.s
 	@echo "[AS]  $<"
 	$(VERBOSE)$(AS) $(ASFLAGS) $< -o $@
+
+-include $(OBJECTS:.o=.d)

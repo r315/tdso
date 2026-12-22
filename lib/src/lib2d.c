@@ -51,7 +51,7 @@ static uint16_t drawCharInverted(uint16_t x, uint16_t y, uint8_t *char_data, uin
     (void)y;
 
 	for (h=0; h < lib2d.font->h; h++){
-		for(w=0; w < lib2d.font->h; w++){
+		for(w=0; w < lib2d.font->w; w++){
 			*pbuf++ = (*char_data & (0x80 >> w)) ? lib2d.backcolor : lib2d.forecolor;
 		}
 		char_data += 1;
