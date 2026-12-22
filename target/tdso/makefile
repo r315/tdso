@@ -109,9 +109,9 @@ debug:	$(EXEC).elf
 doc:
 	doxygen difs.txt
 
-$(EXEC).jlink: $(EXEC).bin
+$(EXEC).jlink: $(EXEC).elf
 	@echo "Creating Jlink configuration file"
-	@echo "loadbin $< 0x08000000" > $@
+	@echo "loadfile $< 0x08000000" > $@
 	@echo "r" >> $@
 	@echo "q" >> $@
 
