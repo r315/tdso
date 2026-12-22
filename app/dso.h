@@ -44,7 +44,7 @@ extern "C" {
 
 #define DSO_TGSWEEP_DRO_X 		DSO_GRID_ORIGIN_X
 #define DSO_TGSWEEP_DRO_Y 		2
-#define DSO_TGSWEEP_DRO_W 		(6 * 8)
+#define DSO_TGSWEEP_DRO_W 		(7 * 8)
 #define DSO_TGSWEEP_DRO_H 		(4 + 8)
 #define DSO_TGSWEEP_DRO_COLOR 	LCD_GREEN
 #define DSO_TGMODE_DRO_X 		265

@@ -57,11 +57,11 @@ int8_t step = 0;
     if(BUTTON_GetEvents() == BUTTON_PRESSED){
         switch(BUTTON_GetValue()){
             case BUTTON_LEFT:
-                if((*selector - 1) > -1)
+                if(*selector > 0)
                     step = -1;
                 break;
             case BUTTON_RIGHT:
-                if((*selector + 1) < 8 )
+                if((unsigned)(*selector + 1) < (sizeof(vscales) / sizeof(vscales[0])))
                     step = 1;
                 break;
             default : return;

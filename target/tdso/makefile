@@ -18,12 +18,7 @@ $(LIB_PATH)/src/libbutton.c \
 $(LIB_PATH)/src/lib2d.c \
 $(LIB_PATH)/src/liblcd.c \
 $(LIB_PATH)/src/font.c \
-$(APP_PATH)/dso.c \
-$(APP_PATH)/tdso.c \
-$(APP_PATH)/control.c \
-$(APP_PATH)/power.c \
-$(APP_PATH)/tdso_test.c \
-$(APP_PATH)/tdso_util.c \
+$(wildcard $(APP_PATH)/*.c) \
 
 CPPSRCS =\
 
@@ -124,14 +119,14 @@ flash: $(EXEC).jlink #tdso.bin #$(TARGET).bin
 	"$(JLINK)" -device $(DEVICE) -if SWD -speed auto -CommanderScript $<
 
 $(EXEC).cfg:
-	@echo "Creating opencod configuration file"
-	echo "interface jlink" > $(TARGET).cfg
-	echo "transport select swd" >> $(TARGET).cfg
-	echo "source [find target/stm32f1x.cfg]" >> $(TARGET).cfg
-	echo "adapter_khz 4000" >> $(TARGET).cfg
+	@echo "Creating openocd configuration file"
+	@echo "interface jlink" > $@
+	@echo "transport select swd" >> $@
+	@echo "source [find target/stm32f1x.cfg]" >> $@
+	@echo "adapter_khz 4000" >> $@
 
-program: $(EXEC).elf $(TARGET).cfg
-	openocd -f $(TARGET).cfg -c "program $(EXEC).elf verify reset exit"
+program: $(EXEC).elf $(EXEC).cfg
+	openocd -f $(EXEC).cfg -c "program $(EXEC).elf verify reset exit"
 
 
 $(BUILD_DIR)/%.o : %.c | $(BUILD_DIR)
@@ -145,5 +140,7 @@ $(BUILD_DIR)/%.o : %.cpp | $(BUILD_DIR)
 $(BUILD_DIR)/%.o : %.s
 	@echo "[AS]  $<"
 	$(VERBOSE)$(AS) $(ASFLAGS) $< -o $@
+
+.PHONY: all size clean rebuild flash program aslist dis doc debug
 
 -include $(OBJECTS:.o=.d)

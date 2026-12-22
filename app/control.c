@@ -95,15 +95,18 @@ void CONTROL_Init(Dso *dso){
 void CONTROL_TestSignal(uint8_t en) 
 {
 	GPIO_InitTypeDef GPIO_InitStruct;
-	uint32_t ppre1 = (RCC->CFGR >> 11) & 7;
-	ppre1 = (ppre1 == 1) ? HAL_RCC_GetPCLK1Freq() : HAL_RCC_GetPCLK1Freq() << 1;		
+	uint32_t ppre1 = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
+	uint32_t timclk = HAL_RCC_GetPCLK1Freq();
+
+	if(ppre1 >= 4)                          // APB1 divided: timer clock is x2
+		timclk <<= 1;
 
 	if(en){
 		__HAL_RCC_TIM3_CLK_ENABLE();
 
 		TIM3->CR1 = 0; 			// Disable all
 		TIM3->ARR = TEST_SIG_PERIOD - 1;
-		TIM3->PSC = ppre1 / 1000 / TEST_SIG_PERIOD - 1;
+		TIM3->PSC = timclk / 1000 / TEST_SIG_PERIOD - 1;
 		TIM3->EGR = TIM_EGR_UG; // Generate an update event to reload the Prescaler 
 		TIM3->SMCR = 0;         // No slave
 		TIM3->CCMR2 = TIM_CCMR2_OC3M_2 | TIM_CCMR2_OC3M_1 | TIM_CCMR2_OC3PE; // PWM Mode 1

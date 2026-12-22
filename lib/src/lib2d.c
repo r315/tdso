@@ -372,7 +372,7 @@ void LIB2D_Print(const char* str, ...){
 		}
 
 		while ((d >= '0')&&(d <= '9')) {
-			w += (w * 10) + (d - '0');
+			w = (w * 10) + (d - '0');
 			d = *str++;
 		}
 

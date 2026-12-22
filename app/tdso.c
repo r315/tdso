@@ -1,47 +1,25 @@
-#include "dso.h"
 #include "board.h"
+#include "config.h"
+#include "dso.h"
 #include "libbutton.h"
 #include "liblcd.h"
 #include "tdso_util.h"
 
+#if DSO_ENABLE_TEST_MODE
 void TEST_Run(void);
+#endif
 
-#if defined(__EMU__)
 void TDSO(void){
 
-unsigned int uitime = 0;
-
-	LIB2D_Init();
-
-	LCD_Clear(BLACK);
-
-	//LCD_Rotation(LCD_LANDSCAPE);
-
-	//LIB2D_SetFont(FONT_PIXELDUST);
-	
-	DSO_Init();
-
-    while(loop){    
-    	if(uitime < GetTick()){
-    	    DSO_Run(OFF);    		
-    		#ifdef __EMU__
-    		uitime = GetTick() + 10;
-    		#else
-    		uitime = GetTick() + 5;
-    		#endif
-    	}
-    }
-}
-#else
-
-void TDSO(void){   
-
+#if DSO_ENABLE_TEST_MODE
     BUTTON_Read();
 
-    if(BUTTON_GetEvents() == BUTTON_PRESSED && BUTTON_GetValue() == BUTTON_CENTER){                
-        LCD_Bkl(ON);        
-        TEST_Run(); // Doesn't return        
-    }else{
+    if(BUTTON_GetEvents() == BUTTON_PRESSED && BUTTON_GetValue() == BUTTON_CENTER){
+        LCD_Bkl(ON);
+        TEST_Run(); // Doesn't return
+    }else
+#endif
+    {
         LCD_SetOrientation(LCD_LANDSCAPE);
         //LCD_Rotation(LCD_REVERSE_LANDSCAPE);
         DSO_Init();
@@ -50,7 +28,3 @@ void TDSO(void){
         }
     }
 }
-#endif
-
-
-

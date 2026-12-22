@@ -8,3 +8,5 @@
 *.axf
 *.bin
 build/
+*.lst
+tests/test_measure

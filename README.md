@@ -56,14 +56,28 @@ Requirements:
 
 ```sh
 make            # build build/tdso/tdso.elf (+ size report)
-make clean      # remove build/ (works even if the directory does not exist)
+make test       # run host-side unit tests (measurements)
+make clean      # remove build/ and test binaries
 ```
 
-Output binaries are placed in `build/tdso/`.
+Output binaries are placed in `build/tdso/`. Firmware source files in `app/`
+are auto-discovered (`$(wildcard app/*.c)`), so a new module only needs to be
+added there.
+
+### Compile-time options (`app/config.h`)
+
+| Option | Default | Description |
+|---|---|---|
+| `DSO_DEBUG_OVERLAY` | `0` | Draw timing / waves-per-second debug text on the grid |
+| `DSO_ENABLE_MEASUREMENTS` | `1` | Show Vpp and frequency readout below the grid |
+| `DSO_ENABLE_TEST_MODE` | `1` | Enable power-on self-test (hold CENTER at boot) |
+
+Override with `-D` on the compiler command line if needed.
 
 ## Flashing
 
-- J-Link: `make program` (root makefile -> `flash` target, uses `JLink`)
+- J-Link: `make program` (root makefile -> `flash` target; uses `JLinkExe`
+  on Linux and `JLink` elsewhere)
 - OpenOCD: `make -C target/tdso BUILD_DIR=$(pwd)/build/tdso ROOT_PATH=$(pwd) program`
   (or invoke `program` from `target/tdso` with `ROOT_PATH` set)
 
@@ -80,6 +94,12 @@ Output binaries are placed in `build/tdso/`.
   - Main menu: Timebase (`T/Div`), Horizontal position (`H Pos`),
     `Trigger` submenu (Trigger level, Auto/Normal/Single, Rising/Falling),
     Vertical scale (`V/Div`), Vertical position (`V Pos`)
+- Single-shot: selecting `Single` arms the trigger and shows `READY`.
+  After a triggered capture the display stops (`STOP`); press `LEFT` or
+  `RIGHT` to re-arm.
+- Measurements (below the grid): peak-to-peak voltage and estimated frequency.
+  Values are computed from the 2048-sample capture buffer using the selected
+  vertical scale and sample interval.
 
 ## Software architecture
 
@@ -118,13 +138,16 @@ Output binaries are placed in `build/tdso/`.
 - **ADC1 CH0 (PA0)** is triggered by TIM4; conversion results are moved to
   RAM by **DMA1 Channel 1** (2048 samples, 16-bit).
 - **TIM1** is clocked in slave external-clock mode from TIM4's trigger
-  output, counting samples. At half-buffer (sample 1024) it enables input
-  capture on **TI1/PA8**. The selected trigger edge latches the current
-  sample index into `CCR1`, which gives the trigger position in the buffer.
+  output (`TS = ITR3`, since TIM4_TRGO is connected to ITR3 on STM32F103),
+  counting samples. At half-buffer (sample 1024) it enables input capture on
+  **TI1/PA8**. The selected trigger edge latches the current sample index into
+  `CCR1`, which gives the trigger position in the buffer.
 - DMA transfer-complete stops the timers and marks the capture as done.
 - The display draws 301 columns (12 horizontal divisions, ~25 samples/div)
   centered on the trigger sample when a trigger occurred, or on the middle
   of the buffer otherwise.
+- `app/measure.c` computes Vpp, Vavg, Vrms and frequency from the capture
+  buffer; `tests/` contains host-side unit tests for it.
 
 ADC clock note: `CAP_Init()` currently sets ADC clock to PCLK2/4 = 18 MHz,
 which is above the STM32F103 14 MHz datasheet limit. This is what makes the
@@ -139,6 +162,10 @@ about 1.2 us (~850 ksps); see comments in `target/tdso/sample_engine.c`.
 - Single-shot mode is minimal (needs explicit re-arm after stop)
 - Trigger alignment and trigger capture mapping should be verified on real
   hardware for both edges and all timebases
-- No automated tests / CI (could add host-side unit tests for pure helpers)
-- Dead multi-channel and removed-target (`__BLUEBOARD__`, `__EMU__`) branches
-  remain in places and can be cleaned up
+- No CI integration yet (host tests can be wired into a workflow)
+- Dead multi-channel code remains in `dso.c`/`dso.h` (single channel is
+  compiled in via `DSO_SINGLE_CHANNEL`)
+- Measurements are uncalibrated and only displayed; adding min/max/frequency
+  cursor readouts would be straightforward via `app/measure.c`
+- Trigger capture mapping and measurement accuracy should be verified on real
+  hardware

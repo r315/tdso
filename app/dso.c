@@ -1,11 +1,12 @@
 #include <string.h>
-#include <math.h>
 #include "board.h"
+#include "config.h"
 #include "dso.h"
 #include "tdso_util.h"
 #include "capture.h"
 #include "control.h"
 #include "power.h"
+#include "measure.h"
 #include "libbutton.h"
 #include "liblcd.h"
 #include "lib2d.h"
@@ -16,12 +17,26 @@ static const uint16_t tbases[] =  {25, 50, 100, 250, 500, TB_1MS, 2500, 5000, 10
 static const uint16_t vscales[] = {500, VS_1V , 2000, 5000};//{10, 20, 50, 100, 200, 500, VS_1V , 2000, 5000};  //mV values
 
 static const uint8_t tgmodes[] = {TRIGGER_AUTO, TRIGGER_NORMAL, TRIGGER_SINGLE};
-static const uint8_t tgrisingedge[] = {TRIGGER_RISING_EDGE, 0x07,0x0B,0x1e,0x10,0x10,0x10,0x38,0x7c,0xfe,0x10,0x10,0x10,0xf0};
-static const uint8_t tgfallingedge[] = {TRIGGER_FALLING_EDGE, 0x07,0x0B,0xf0,0x10,0x10,0x10,0xfe,0x7c,0x38,0x10,0x10,0x10,0x1e};
+
+typedef struct {
+    uint8_t edge;
+    uint8_t w;
+    uint8_t h;
+    const uint8_t *rows;
+} TriggerIcon;
+
+static const uint8_t tg_rising_rows[] = {0x1e,0x10,0x10,0x10,0x38,0x7c,0xfe,0x10,0x10,0x10,0xf0};
+static const uint8_t tg_falling_rows[] = {0xf0,0x10,0x10,0x10,0xfe,0x7c,0x38,0x10,0x10,0x10,0x1e};
+static const TriggerIcon tg_rising_icon = {TRIGGER_RISING_EDGE, 7, 11, tg_rising_rows};
+static const TriggerIcon tg_falling_icon = {TRIGGER_FALLING_EDGE, 7, 11, tg_falling_rows};
+
 static const uint8_t schannels[] = {DSO_SIGNAL0_CHANNEL};
 static int16_t samples[DSO_MAX_SAMPLES];
 static int16_t screenwave[DSO_GRID_W + 1];
 static uint16_t vslice[DSO_GRID_H];
+#if DSO_ENABLE_MEASUREMENTS
+static MeasureResult measurement;
+#endif
 
 uint8_t DSO_ShowMenu(Menu *dm);
 void DSO_HideMenu(Menu *dm);
@@ -41,8 +56,8 @@ Menuentry tmenu [] = {
     {"Auto", (void*)(tgmodes), DSO_TriggerMode},
     {"Normal", (void*)(tgmodes + 1), DSO_TriggerMode},
     {"Single", (void*)(tgmodes + 2), DSO_TriggerMode},
-    {"Rising", (void*)tgrisingedge, DSO_TriggerEdge},
-    {"Falling", (void*)tgfallingedge, DSO_TriggerEdge},
+    {"Rising", (void*)&tg_rising_icon, DSO_TriggerEdge},
+    {"Falling", (void*)&tg_falling_icon, DSO_TriggerEdge},
 };
 
 Menu triggermenu = {
@@ -261,19 +276,6 @@ Channel *ch;
     if(BUTTON_GetEvents() == BUTTON_PRESSED || BUTTON_GetEvents() == BUTTON_HOLD){
         dso.channel = *((uint8_t*)(data));
         switch(BUTTON_GetValue()){
-#if defined(__BLUEBOARD__)
-            case BUTTON_UP:
-                //DSO_ChannelMoveVpos(&dso.channels[0].cursor,-1);
-                break;
-            case BUTTON_DOWN:
-                //DSO_ChannelMoveVpos(&dso.channels[0].cursor,1);
-                break;
-
-            case BUTTON_LEFT:
-            case BUTTON_RIGHT:
-                //DSO_ChannelMoveVpos(&dso.channels[0].cursor,-dso.channels[0].cursor.pos);
-                break;
-#else
             case BUTTON_LEFT:
                  step = -1;
                  break;
@@ -287,7 +289,6 @@ Channel *ch;
             case BUTTON_RIGHT | BUTTON_RIGHT2:
                  step = 4;
                  break;
-#endif
             case BUTTON_A:
                 return ON;
             default:
@@ -333,8 +334,11 @@ uint16_t scale = vscales[ch->scaleidx];
 
     if(scale < VS_1V){
         LIB2D_Print("%umV",scale);
+    }else if((scale % VS_1V) == 0){
+        LIB2D_Print("%uV", scale / VS_1V);
     }else{
-        LIB2D_Print("%uV", scale/VS_1V);
+        uint32_t tenths = (scale + (VS_1V / 20)) / (VS_1V / 10);
+        LIB2D_Print("%u.%uV", tenths / 10, tenths % 10);
     }
     return scale;
 }
@@ -476,8 +480,11 @@ uint16_t timebase = tbases[ds->timebase];
 
     if(timebase < TB_1MS){
         LIB2D_Print("%uus", timebase);
+    }else if((timebase % TB_1MS) == 0){
+        LIB2D_Print("%ums", timebase / TB_1MS);
     }else{
-        LIB2D_Print("%ums", timebase/TB_1MS);
+        uint32_t tenths = (timebase + 50) / 100;
+        LIB2D_Print("%u.%ums", tenths / 10, tenths % 10);
     }
     return timebase;
 }
@@ -502,12 +509,6 @@ uint8_t DSO_SelectHpos(void *data){
                 case BUTTON_RIGHT | BUTTON_RIGHT2:
                     DSO_MoveHpos(4);
                     break;
-#if defined(__BLUEBOARD__)
-                case BUTTON_UP:
-                case BUTTON_DOWN:
-                    DSO_MoveHpos(-dso.hpos);
-                    break;
-#endif
                 case BUTTON_A:
                     return ON;
                 default:
@@ -560,20 +561,6 @@ uint8_t DSO_TriggerLevel(void *data){
     (void)data;
     if(BUTTON_GetEvents() == BUTTON_PRESSED || BUTTON_GetEvents() == BUTTON_HOLD){
         switch(BUTTON_GetValue()){
-#if defined(__BLUEBOARD__) || defined(__EMU__)
-            case BUTTON_UP:
-            	step = -1;
-                break;
-
-            case BUTTON_DOWN:
-            	step = 1;
-                break;
-
-            case BUTTON_LEFT:
-            case BUTTON_RIGHT:
-                step = -dso.trigger.pos ;
-                break;
-#else
             case BUTTON_LEFT:
             	step = -1;
                  break;
@@ -589,7 +576,6 @@ uint8_t DSO_TriggerLevel(void *data){
             case BUTTON_RIGHT | BUTTON_RIGHT2:
                  step = 4;
                  break;
-#endif
             case BUTTON_A:
                 return ON;
 
@@ -624,17 +610,25 @@ uint8_t DSO_TriggerLevel(void *data){
  */
 uint8_t DSO_TriggerMode(void *data){
     dso.trigger.mode = *((uint8_t*)data);
-    DSO_TriggerStatus(dso.trigger.mode);
+    if(dso.trigger.mode == TRIGGER_SINGLE){
+        dso.state = DSO_READY;
+        CAP_Stop();
+        CAP_Start(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES);
+        DSO_TriggerStatus(TRIGGER_READY);
+    }else{
+        dso.state = DSO_RUN;
+        DSO_TriggerStatus(dso.trigger.mode);
+    }
     dso.activeControl = DSO_SelectTbase;
     return OFF;
 }
 
 uint8_t DSO_TriggerEdge(void *data){
-    uint8_t i, iw, ih, r, *icon = (uint8_t*)(data + DSO_ICON_DATA_OFFSET);
-    iw = *((uint8_t*)(data + DSO_ICON_W_OFFSET));
-    ih = *((uint8_t*)(data + DSO_ICON_H_OFFSET));
+    const TriggerIcon *icon = (const TriggerIcon*)data;
+    uint8_t i, j, r;
+    uint16_t *pdata = vslice;
 
-    dso.trigger.edge = *((uint8_t*)(data));
+    dso.trigger.edge = icon->edge;
 
     LCD_FillRoundRect(
             DSO_TGMODE_DRO_X,
@@ -643,17 +637,14 @@ uint8_t DSO_TriggerEdge(void *data){
             DSO_TGMODE_DRO_H,
             LCD_BLACK);
 
-
-    uint16_t *pdata = vslice;
-
-    for(uint8_t j = 0; j < ih; j++){
-        r = *icon++;
-        for(i = 0; i < iw ; i++){
+    for(j = 0; j < icon->h; j++){
+        r = icon->rows[j];
+        for(i = 0; i < icon->w ; i++){
             *pdata++ = (r & (0x80 >> i)) ? DSO_TG_EDGE_COLOR : LCD_BLACK;
         }
     }
 
-    LCD_WriteArea(DSO_TGEDGE_DRO_X, DSO_TGEDGE_DRO_Y, iw, ih, vslice);
+    LCD_WriteArea(DSO_TGEDGE_DRO_X, DSO_TGEDGE_DRO_Y, icon->w, icon->h, vslice);
 
     CAP_SetTriggerEdge(dso.trigger.edge == TRIGGER_RISING_EDGE);
     dso.activeControl = DSO_SelectTbase;
@@ -685,6 +676,9 @@ void DSO_TriggerStatus(uint8_t tgs){
             break;
         case TRIGGER_NORMAL:
             st = "NORM";
+            break;
+        case TRIGGER_SINGLE:
+            st = "SINGLE";
             break;
 
         default:
@@ -736,11 +730,46 @@ void DSO_DrawSample(Channel *ch, uint16_t sindex, uint16_t x){
     }
 }
 
+#if DSO_ENABLE_MEASUREMENTS
+static void DSO_DrawMeasurements(const MeasureResult *m){
+    uint32_t vpp = m->vpp_mv;
+    uint32_t freq = m->freq_hz;
+
+    LCD_FillRect(72, DSO_VSCALE_DRO_Y, 180,
+                 LIB2D_GetFontHeight() + DSO_VSCALE_DRO_H, LCD_BLACK);
+    LIB2D_SetColors(DSO_DEFAULT_COLOR, LCD_BLACK);
+    LIB2D_SetPos(76, DSO_VSCALE_DRO_Y + DSO_VSCALE_DRO_H / 2);
+
+    if(!m->valid){
+        LIB2D_Print("---");
+        return;
+    }
+
+    if(vpp < 1000){
+        LIB2D_Print("%umV ", vpp);
+    }else{
+        LIB2D_Print("%u.%02uV ", vpp / 1000, (vpp % 1000) / 10);
+    }
+
+    if(freq == 0){
+        LIB2D_Print("---");
+    }else if(freq < 1000){
+        LIB2D_Print("%uHz", freq);
+    }else if(freq < 1000000){
+        LIB2D_Print("%u.%02ukHz", freq / 1000, (freq % 1000) / 10);
+    }else{
+        LIB2D_Print("%u.%02uMHz", freq / 1000000, (freq % 1000000) / 10000);
+    }
+}
+#endif
+
 void DSO_DrawWaves(void){
 uint32_t i;
 int32_t sidx;
 
+#if DSO_DEBUG_OVERLAY
     UTIL_StartTiming();
+#endif
     sidx = CAP_GetTriggerOffset();
 
     if(sidx > 0){
@@ -761,13 +790,24 @@ int32_t sidx;
         #endif
     }
 
+#if DSO_ENABLE_MEASUREMENTS
+    MEAS_Compute(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES,
+                 tbases[dso.timebase] / DSO_SAMPLES_PER_DIVISION,
+                 vscales[dso.channels[DSO_SIGNAL0_CHANNEL].scaleidx],
+                 &measurement);
+    DSO_DrawMeasurements(&measurement);
+#endif
+
+#if DSO_DEBUG_OVERLAY
     UTIL_StopTiming();
     UTIL_wps();
+#endif
 }
 
 void DSO_SystemInfo(void){
 	LIB2D_Print("System Clock: %uMHz\n", SystemCoreClock / 1000000UL);
-	LIB2D_Print("Sample Memory: %u bytes\n",DSO_MAX_CHANNELS * DSO_MAX_SAMPLES);
+	LIB2D_Print("Sample Memory: %u bytes\n",
+	            (uint32_t)(DSO_MAX_SAMPLES * sizeof(int16_t)));
     LIB2D_Print("Version: %s\n", DSO_VERSION);
 #ifdef LCD_USE_ID
 	LIB2D_Print("LCD ID: 0x%X\n",LCD_ReadId());
@@ -798,11 +838,12 @@ void DSO_Init(void){
     dso.trigger.mode = TRIGGER_AUTO;
     dso.trigger.edge = TRIGGER_RISING_EDGE;
 	dso.trigger.pos = 0;
+    dso.state = DSO_RUN;
 
     DSO_TriggerCursor(&dso.trigger);
 
     DSO_TriggerStatus(dso.trigger.mode);
-    DSO_TriggerEdge((void*)tgrisingedge);
+    DSO_TriggerEdge((void*)&tg_rising_icon);
 
     dso.channels[DSO_SIGNAL0_CHANNEL].pos = 0;
     dso.channels[DSO_SIGNAL0_CHANNEL].scaleidx = VS_1V_IDX;
@@ -837,7 +878,7 @@ void DSO_Init(void){
 
 void DSO_Run(uint8_t doloop){
 uint32_t ticks;
-uint32_t btn;
+uint8_t rearm;
 static uint32_t led_off_tick;
 	do{
       ticks = GetTick();
@@ -862,24 +903,20 @@ static uint32_t led_off_tick;
 			    }
 			    break;
 
-			case TRIGGER_SINGLE:            //TODO fix set trigger when navigating menus
+			case TRIGGER_SINGLE:
 			    if(CAP_IsEnded()){
-			        if(dso.state != DSO_STOP){
-			            dso.state = DSO_STOP;
-			            DSO_DrawWaves();
-			            DSO_TriggerStatus(TRIGGER_STOP);
-			        }else{
-			           if(BUTTON_GetEvents() == BUTTON_PRESSED){
-			               btn = BUTTON_GetValue();
-			               if( btn == BUTTON_LEFT || btn == BUTTON_RIGHT){
-			                   CAP_Start(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES ); //TODO set trigger waiting
-			                   DSO_TriggerStatus(TRIGGER_READY);
-			                   dso.state = DSO_READY;
-			               }
-			           }
+			        if(CAP_Triggered()){
+			            if(dso.state != DSO_STOP){
+			                DSO_DrawWaves();
+			                dso.state = DSO_STOP;
+			                DSO_TriggerStatus(TRIGGER_STOP);
+			            }
+			        }else if(dso.state == DSO_READY){
+			            // Capture completed without a trigger: keep waiting
+			            CAP_Start(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES);
+			            DSO_TriggerStatus(TRIGGER_READY);
 			        }
 			    }
-
 				break;
 
 			default: break;
@@ -894,7 +931,21 @@ static uint32_t led_off_tick;
 		}
 
 		BUTTON_Read();
-		if(dso.activeControl(dso.menudata)){
+
+		// Re-arm with LEFT/RIGHT after a triggered single capture. Consume the
+		// key press so it does not also change the timebase.
+		rearm = 0;
+		if(dso.trigger.mode == TRIGGER_SINGLE && dso.state == DSO_STOP &&
+		   dso.activeControl == DSO_SelectTbase &&
+		   BUTTON_GetEvents() == BUTTON_PRESSED &&
+		   (BUTTON_GetValue() == BUTTON_LEFT || BUTTON_GetValue() == BUTTON_RIGHT)){
+			dso.state = DSO_READY;
+			CAP_Start(dso.channels[DSO_SIGNAL0_CHANNEL].buffer, DSO_MAX_SAMPLES);
+			DSO_TriggerStatus(TRIGGER_READY);
+			rearm = 1;
+		}
+
+		if(!rearm && dso.activeControl(dso.menudata)){
 			//mainmenu.select = 0;
 			dso.activeControl = DSO_MenuSelector;
 			dso.menudata = &mainmenu;

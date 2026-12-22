@@ -8,5 +8,9 @@ program:
 
 clean:
 	@rm -rf $(BUILD_PATH)
+	@$(MAKE) -C tests clean
 
-.PHONY: tdso program clean
+test:
+	@$(MAKE) -C tests run
+
+.PHONY: tdso program clean test

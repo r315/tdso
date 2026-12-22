@@ -119,7 +119,7 @@ void CAP_Init(void){
     RCC->APB2RSTR &= ~RCC_APB2ENR_TIM1EN;
 
     TIM1->SMCR =                            // Slave mode configuration
-            (3<<TIM_SMCR_TS_Pos) |          // TS = 3 => ITR3 (Internal Trigger 3), ITR3 = TIM4_TRGO
+            (3<<TIM_SMCR_TS_Pos) |          // TS = 3 => ITR3 = TIM4_TRGO (RM0008 Table 82)
             (7<<TIM_SMCR_SMS_Pos);          // SMS = 7 => External clock mode 1, TRGI as clock on rising edge
     TIM1->CCMR1 =                           // Compare and Capture modes configuration
             TIM_CCMR1_OC2M_OC2REF_HIGH |    // Set OC2REF on Match

@@ -57,9 +57,14 @@ void POWER_CalibrateADC(void)
     ADC1->SQR3 = bsqr3;
 }
 
-uint16_t POWER_GetPwrBtnValue(void){
+/*
+ * Read one ADC2 channel using the HAL and restore ADC2 configuration used by
+ * the sample engine workaround.
+ */
+static uint16_t POWER_ReadADC2(uint8_t channel){
     uint32_t adcResult = 0;
-    ADC2->SQR3 = 2;  //TODO...................
+
+    ADC2->SQR3 = channel;
     HAL_ADC_Start(&hadc2);
 
     HAL_ADC_PollForConversion(&hadc2, 100);
@@ -67,14 +72,19 @@ uint16_t POWER_GetPwrBtnValue(void){
     adcResult = HAL_ADC_GetValue(&hadc2);
 
     HAL_ADC_Stop(&hadc2);
-      /* TODO: Remove adc2 reconfiguration workaround due to power button reading */
-        ADC2->CR2 = ADC_CR2_EXTTRIG  |
-                    ADC_CR2_EXTSEL_2 |          // Select Ext for dual conversion
-                    ADC_CR2_EXTSEL_1 |
-                    ADC_CR2_EXTSEL_0 |
-                    ADC_CR2_ADON;
-        ADC2->SQR3 = 0;							    // Select AN channel 0
-    return adcResult;
+
+    /* TODO: Remove adc2 reconfiguration workaround due to power button reading */
+    ADC2->CR2 = ADC_CR2_EXTTRIG  |
+                ADC_CR2_EXTSEL_2 |          // Select Ext for dual conversion
+                ADC_CR2_EXTSEL_1 |
+                ADC_CR2_EXTSEL_0 |
+                ADC_CR2_ADON;
+    ADC2->SQR3 = 0;                         // Select AN channel 0
+    return (uint16_t)adcResult;
+}
+
+uint16_t POWER_GetPwrBtnValue(void){
+    return POWER_ReadADC2(2);
 }
 
 uint8_t POWER_isPwrBtnPressed(void){
@@ -121,22 +131,7 @@ void POWER_PowerOff(void){
 
 uint16_t POWER_GetBatVoltage(void)
 {
-    uint32_t adcResult = 0;
-    ADC2->SQR3 = 1;
-    HAL_ADC_Start(&hadc2);
-
-    HAL_ADC_PollForConversion(&hadc2, 100);
-
-    adcResult = HAL_ADC_GetValue(&hadc2);
-
-    HAL_ADC_Stop(&hadc2);
-      /* TODO: Remove adc2 reconfiguration workaround due to power button reading */
-        ADC2->CR2 = ADC_CR2_EXTTRIG  |
-                    ADC_CR2_EXTSEL_2 |          // Select Ext for dual conversion
-                    ADC_CR2_EXTSEL_1 |
-                    ADC_CR2_EXTSEL_0 |
-                    ADC_CR2_ADON;
-        ADC2->SQR3 = 0;							    // Select AN channel 0
+    uint32_t adcResult = POWER_ReadADC2(1);
 
     vdiv_bat = 100.0f / (100 + 27);
     
