@@ -47,6 +47,9 @@
 #define ILI9341_DTCONB   0xEA   // Driver Timming Control B
 #define ILI9341_PSCON    0xED   // Power on Sequence control
 #define ILI9341_PRCON    0xF7   // Pump ratio control
+#define ILI9341_GAMSET   0x26   // Gamma Set
+#define ILI9341_PGAMCTRL 0xE0   // Positive Gamma Control
+#define ILI9341_NGAMCTRL 0xE1   // Negative Gamma Control
 
 #define ILI9341_MADCTL_MY  0x80
 #define ILI9341_MADCTL_MX  0x40
