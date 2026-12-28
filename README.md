@@ -37,7 +37,7 @@ Pin summary (from `target/tdso/board.h`):
 | Function | Pin |
 |---|---|
 | Analog input (ADC1 CH0) | PA0 |
-| Battery sense (ADC2 CH1) | PA1 |
+| Battery sense (ADC2 CH1, 100k/27k divider = 100/127) | PA1 |
 | Power button (ADC2 CH2 / soft-power drive) | PA2 |
 | Vertical position PWM (TIM2 CH4) | PA3 |
 | Test signal output (TIM3 CH3) | PB0 |
@@ -91,7 +91,8 @@ Override with `-D` on the compiler command line if needed.
   Shows front-end/button/battery tests and a multi-switch slider test.
 - Display layout (dark UI with near-black grid and slate panels):
   - Top bar: color-coded trigger state (`AUTO` green, `NORM` cyan,
-    `READY` yellow, `STOP` red), horizontal-position slider, `TRIG` label and
+    `READY` yellow, `STOP` red), horizontal-position slider, battery voltage
+    readout (green >= 3.7 V, yellow >= 3.4 V, red below), `TRIG` label and
     trigger edge icon.
   - Grid: dotted divisions, highlighted center axes, dashed trigger level
     line with a right-edge cursor, and a left-edge channel position cursor.

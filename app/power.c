@@ -12,10 +12,13 @@
 #define VREFINT_CHANNEL	17
 #define VREFINT_VALUE 	1200.0f
 
+/* Battery voltage divider on PA1: VBAT -- 100k -- PA1 -- 27k -- GND */
+#define BATTERY_DIVIDER_RATIO	(100.0f / 127.0f)
+#define BATTERY_SAMPLE_COUNT	4
+
 #if defined(BOARD_TDSO)
 extern ADC_HandleTypeDef hadc2;
 static float adc_res;
-static float vdiv_bat;
 /**
  * @brief calibrate ADC and get resolution based 
  * on 1.20V internal reference
@@ -46,12 +49,14 @@ void POWER_CalibrateADC(void)
     ADC1->CR2 |= ADC_CR2_TSVREFE;
     DelayMs(5);
     // Start ADC conversion
+    ADC1->SR = 0;
     ADC1->CR2 |= ADC_CR2_SWSTART;
     while(!(ADC1->SR & ADC_SR_EOC)){
         asm volatile("nop");
     }
-    // Compute resolution
-    adc_res = VREFINT_VALUE / ADC1->DR;
+    // Compute resolution (mV per ADC count)
+    if(ADC1->DR != 0)
+        adc_res = VREFINT_VALUE / ADC1->DR;
     // power down VREFINT
     ADC1->CR2 &= ~ADC_CR2_TSVREFE;
     ADC1->SQR3 = bsqr3;
@@ -63,15 +68,23 @@ void POWER_CalibrateADC(void)
  */
 static uint16_t POWER_ReadADC2(uint8_t channel){
     uint32_t adcResult = 0;
+    uint32_t smp_shift;
+
+    if(channel > 9)
+        return 0;
+
+    /* Use the longest sample time (239.5 cycles) for the high-impedance
+     * battery divider and the power-button divider. */
+    smp_shift = (uint32_t)channel * 3U;
+    ADC2->SMPR2 = (ADC2->SMPR2 & ~(0x7UL << smp_shift)) |
+                  (0x7UL << smp_shift);
 
     ADC2->SQR3 = channel;
-    HAL_ADC_Start(&hadc2);
-
-    HAL_ADC_PollForConversion(&hadc2, 100);
-
-    adcResult = HAL_ADC_GetValue(&hadc2);
-
-    HAL_ADC_Stop(&hadc2);
+    if(HAL_ADC_Start(&hadc2) == HAL_OK){
+        if(HAL_ADC_PollForConversion(&hadc2, 10) == HAL_OK)
+            adcResult = HAL_ADC_GetValue(&hadc2);
+        HAL_ADC_Stop(&hadc2);
+    }
 
     /* TODO: Remove adc2 reconfiguration workaround due to power button reading */
     ADC2->CR2 = ADC_CR2_EXTTRIG  |
@@ -131,11 +144,18 @@ void POWER_PowerOff(void){
 
 uint16_t POWER_GetBatVoltage(void)
 {
-    uint32_t adcResult = POWER_ReadADC2(1);
+    uint32_t adcSum = 0;
+    uint8_t i;
 
-    vdiv_bat = 100.0f / (100 + 27);
-    
-    return (uint16_t)(adcResult * (adc_res / vdiv_bat));
+    if(adc_res <= 0.0f)
+        return 0;
+
+    for(i = 0; i < BATTERY_SAMPLE_COUNT; i++)
+        adcSum += POWER_ReadADC2(1);
+
+    /* Convert ADC counts to mV at PA1, then undo the 100/127 divider. */
+    return (uint16_t)((adcSum / (float)BATTERY_SAMPLE_COUNT) * adc_res /
+                      BATTERY_DIVIDER_RATIO + 0.5f);
 }
 #else
 uint16_t POWER_GetPwrBtnValue(void){ return 0; }
@@ -143,4 +163,5 @@ uint8_t POWER_isPwrBtnPressed(void){ return false;}
 void POWER_PowerOff(void){ }
 uint8_t POWER_EnterStandby(void){return false;}
 uint16_t POWER_GetBatVoltage(void) { return 0; }
+void POWER_CalibrateADC(void) { }
 #endif

@@ -53,8 +53,16 @@ extern "C" {
 #define DSO_TGSTATUS_H          8
 #define DSO_TGSTATUS_TEXT_X     (DSO_TGSTATUS_X + 7)
 
-#define DSO_TGLABEL_X           259
+#define DSO_TGLABEL_X           264
 #define DSO_TGLABEL_Y           4
+
+/* Battery voltage indicator in the top status bar */
+#define DSO_BATTERY_X           230
+#define DSO_BATTERY_Y           4
+#define DSO_BATTERY_W           32
+#define DSO_BATTERY_UPDATE_MS   1000
+#define DSO_BATTERY_GOOD_MV     3700
+#define DSO_BATTERY_WARN_MV     3400
 #define DSO_TGEDGE_DRO_X 		299
 #define DSO_TGEDGE_DRO_Y  		2
 #define DSO_TG_EDGE_COLOR 		DSO_ACCENT_COLOR

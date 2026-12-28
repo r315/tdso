@@ -107,7 +107,7 @@ static void MX_ADC2_Init(void)
      */
     sConfig.Channel = ADC_CHANNEL_2;
     sConfig.Rank = 1;
-    sConfig.SamplingTime = ADC_SAMPLETIME_1CYCLE_5;
+    sConfig.SamplingTime = ADC_SAMPLETIME_239CYCLES_5;
     if (HAL_ADC_ConfigChannel(&hadc2, &sConfig) != HAL_OK)
     {
         _Error_Handler(__FILE__, __LINE__);

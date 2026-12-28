@@ -379,6 +379,57 @@ static void DSO_ReadoutBegin(uint8_t cell, uint16_t color)
     LIB2D_SetPos(x, DSO_READOUT_VALUE_Y);
 }
 
+static uint16_t DSO_BatteryColor(uint16_t mv)
+{
+    if(mv >= DSO_BATTERY_GOOD_MV)
+        return DSO_GOOD_COLOR;
+    if(mv >= DSO_BATTERY_WARN_MV)
+        return DSO_WARN_COLOR;
+    return DSO_ERROR_COLOR;
+}
+
+static void DSO_DrawBatteryValue(uint16_t mv, uint8_t valid)
+{
+    static uint16_t shown_tenths = 0xFFFF;
+    static uint16_t shown_color = 0xFFFF;
+    static uint8_t shown_valid;
+    uint16_t tenths = valid ? (uint16_t)((mv + 50u) / 100u) : 0;
+    uint16_t color = valid ? DSO_BatteryColor(mv) : DSO_TEXT_DIM_COLOR;
+    uint16_t key = valid ? tenths : 0xFFFF;
+
+    if(shown_valid == valid && shown_tenths == key && shown_color == color)
+        return;
+    shown_valid = valid;
+    shown_tenths = key;
+    shown_color = color;
+
+    LCD_FillRect(DSO_BATTERY_X, DSO_BATTERY_Y,
+                 DSO_BATTERY_W, LIB2D_GetFontHeight(), DSO_PANEL_COLOR);
+    LIB2D_SetColors(color, DSO_PANEL_COLOR);
+    LIB2D_SetPos(DSO_BATTERY_X, DSO_BATTERY_Y);
+    if(valid)
+        LIB2D_Print("%u.%uV", tenths / 10u, tenths % 10u);
+    else
+        LIB2D_Print("---V");
+}
+
+static void DSO_UpdateBattery(void)
+{
+    static uint32_t read_tick;
+    static uint8_t have_reading;
+    uint32_t now = GetTick();
+    uint16_t mv;
+
+    if(have_reading &&
+       (uint32_t)(now - read_tick) < DSO_BATTERY_UPDATE_MS)
+        return;
+
+    read_tick = now;
+    have_reading = ON;
+    mv = POWER_GetBatVoltage();
+    DSO_DrawBatteryValue(mv, ON);
+}
+
 static void DSO_DrawBars(void)
 {
     uint8_t i;
@@ -409,6 +460,9 @@ static void DSO_DrawBars(void)
     LIB2D_Print("---");
     DSO_ReadoutBegin(3, DSO_TEXT_DIM_COLOR);
     LIB2D_Print("---");
+
+    /* Battery voltage readout in the top bar */
+    DSO_DrawBatteryValue(0, OFF);
 
     /* Trigger edge label in the top bar */
     LIB2D_SetColors(DSO_TEXT_DIM_COLOR, DSO_PANEL_COLOR);
@@ -982,6 +1036,10 @@ void DSO_SystemInfo(void){
 
 void DSO_Init(void){
 
+    /* Calibrate the ADC against VREFINT before the sample engine takes over
+     * ADC1. This also gives POWER_GetBatVoltage() its mV/count scale. */
+    POWER_CalibrateADC();
+
 	DSO_SystemInfo();
 
     LCD_Clear(DSO_BACKGROUND);
@@ -1088,6 +1146,7 @@ static uint32_t led_off_tick;
 		}
 
 		BUTTON_Read();
+        DSO_UpdateBattery();
 
 		// Re-arm with LEFT/RIGHT after a triggered single capture. Consume the
 		// key press so it does not also change the timebase.
